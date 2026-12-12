@@ -569,6 +569,36 @@ export async function openExternalUrl(url: string): Promise<boolean> {
 	return opened !== null;
 }
 
+/**
+ * Whether this runtime can hand a `mailto:` draft to the device's mail app. The desktop shell
+ * refuses every navigation away from the app document (no generic external-link permission), so
+ * there a caller offers to copy the draft instead.
+ */
+export function canOpenMailDraft(
+	runtimeKind: RuntimeKind = platformCapabilities.runtimeKind,
+): boolean {
+	return runtimeKind !== 'electron';
+}
+
+/**
+ * Open a `mailto:` draft in the device's mail app. The draft only opens; the person reads it and
+ * sends it (or not) from their mail app, so nothing leaves the device here. A browser and the
+ * Android shell both hand a `mailto:` navigation to the system's mail handler.
+ */
+export function openMailDraft(
+	href: string,
+	runtimeKind: RuntimeKind = platformCapabilities.runtimeKind,
+	assign: (url: string) => void = (url) => globalThis.location.assign(url),
+): boolean {
+	if (!href.startsWith('mailto:') || !canOpenMailDraft(runtimeKind)) return false;
+	try {
+		assign(href);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export interface PlatformLifecycleHandlers {
 	onBack(event: BackButtonListenerEvent): void | Promise<void>;
 	onStateChange?(state: AppState): void | Promise<void>;

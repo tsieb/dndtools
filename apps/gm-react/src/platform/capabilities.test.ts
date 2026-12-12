@@ -7,6 +7,7 @@ import {
 	detectRuntimeKind,
 	isNetworkDestinationAllowed,
 	LIVE_SESSION_NOTIFICATION_ID,
+	openMailDraft,
 	PLATFORM_NOTIFICATION_CHANNELS,
 	sharedImportFor,
 	shortcutRouteFor,
@@ -369,5 +370,28 @@ describe('bindAppIntents', () => {
 
 		await dispose();
 		expect(plugin.remove).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("mail drafts (the assistant's Report action)", () => {
+	it('hands a mailto draft to the mail app on the web and on Android', () => {
+		for (const kind of ['web', 'android'] as const) {
+			const assign = vi.fn();
+			expect(openMailDraft('mailto:support@example.com?subject=x', kind, assign)).toBe(true);
+			expect(assign).toHaveBeenCalledWith('mailto:support@example.com?subject=x');
+		}
+	});
+
+	it('opens nothing on the desktop shell, which refuses navigation away from the app', () => {
+		const assign = vi.fn();
+		expect(openMailDraft('mailto:support@example.com', 'electron', assign)).toBe(false);
+		expect(assign).not.toHaveBeenCalled();
+	});
+
+	it('opens only mailto links', () => {
+		const assign = vi.fn();
+		expect(openMailDraft('https://example.com', 'web', assign)).toBe(false);
+		expect(openMailDraft('javascript:alert(1)', 'web', assign)).toBe(false);
+		expect(assign).not.toHaveBeenCalled();
 	});
 });

@@ -2319,6 +2319,29 @@ export const en = {
 	'settings.assistant.stopped': 'The assistant run stopped — see the transcript for the reason.',
 	'settings.assistant.stoppedTitle': 'Assistant run stopped',
 	'settings.assistant.stoppedBody': 'See the transcript for the reason.',
+	// Google Play AI-content policy: report one assistant response by an email draft the DM sends.
+	'settings.assistant.report': 'Report',
+	'settings.assistant.reportWhat': 'this response',
+	'settings.assistant.reported': 'Reported',
+	'settings.assistant.reportTitle': 'Report this response',
+	'settings.assistant.reportDescription':
+		'Use this if a response is offensive or harmful. The report is saved on this device. Nothing is sent until you send the email yourself.',
+	'settings.assistant.reportTo': 'To',
+	'settings.assistant.reportSubject': 'Subject',
+	'settings.assistant.reportBody': 'Email draft',
+	'settings.assistant.reportOpenEmail': 'Open email draft',
+	'settings.assistant.reportCopy': 'Copy report',
+	'settings.assistant.reportKeep': 'Save report',
+	'settings.assistant.reportCopyHint': 'Copy the report and email it to {address}.',
+	'settings.assistant.reportNoAddress':
+		'This build has no support email address, so the report is only saved on this device.',
+	'settings.assistant.reportSaved': 'Report saved on this device.',
+	'settings.assistant.reportCopied': 'Report copied. Paste it into an email to {address}.',
+	'settings.assistant.reportEmailSubject': 'Report: a Lamplight assistant response',
+	'settings.assistant.reportEmailIntro':
+		'I’m reporting this response from the Lamplight assistant as offensive or harmful:',
+	'settings.assistant.reportEmailReason': 'Why I’m reporting it (optional):',
+	'settings.assistant.reportEmailModel': 'Model: {provider} · {model}',
 
 	/* Settings › AI & tools › Model routing */
 	'settings.router.title': 'Model routing',

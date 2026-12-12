@@ -2403,6 +2403,30 @@ export default {
 		'[Ţĥé áššíšţáñţ ŕúñ šţóƥƥéď — šéé ţĥé ţŕáñšçŕíƥţ ƒóŕ ţĥé ŕéášóñ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ]',
 	'settings.assistant.stoppedTitle': '[Áššíšţáñţ ŕúñ šţóƥƥéď~~~~ ~~~~]',
 	'settings.assistant.stoppedBody': '[Šéé ţĥé ţŕáñšçŕíƥţ ƒóŕ ţĥé ŕéášóñ.~~~~ ~~~~ ~~~~]',
+	'settings.assistant.report': '[Ŕéƥóŕţ~~~]',
+	'settings.assistant.reportWhat': '[ţĥíš ŕéšƥóñšé~~~~ ~]',
+	'settings.assistant.reported': '[Ŕéƥóŕţéď~~~~]',
+	'settings.assistant.reportTitle': '[Ŕéƥóŕţ ţĥíš ŕéšƥóñšé~~~~ ~~~]',
+	'settings.assistant.reportDescription':
+		'[Úšé ţĥíš íƒ á ŕéšƥóñšé íš óƒƒéñšíṽé óŕ ĥáŕḿƒúľ. Ţĥé ŕéƥóŕţ íš šáṽéď óñ ţĥíš ďéṽíçé. Ñóţĥíñğ íš šéñţ úñţíľ ýóú šéñď ţĥé éḿáíľ ýóúŕšéľƒ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~]',
+	'settings.assistant.reportTo': '[Ţó~]',
+	'settings.assistant.reportSubject': '[Šúƀĵéçţ~~~]',
+	'settings.assistant.reportBody': '[Éḿáíľ ďŕáƒţ~~~~ ]',
+	'settings.assistant.reportOpenEmail': '[Óƥéñ éḿáíľ ďŕáƒţ~~~~ ~~]',
+	'settings.assistant.reportCopy': '[Çóƥý ŕéƥóŕţ~~~~ ]',
+	'settings.assistant.reportKeep': '[Šáṽé ŕéƥóŕţ~~~~ ]',
+	'settings.assistant.reportCopyHint': '[Çóƥý ţĥé ŕéƥóŕţ áñď éḿáíľ íţ ţó ~~~~ ~~~~ ~~~{address}.~]',
+	'settings.assistant.reportNoAddress':
+		'[Ţĥíš ƀúíľď ĥáš ñó šúƥƥóŕţ éḿáíľ áďďŕéšš, šó ţĥé ŕéƥóŕţ íš óñľý šáṽéď óñ ţĥíš ďéṽíçé.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~]',
+	'settings.assistant.reportSaved': '[Ŕéƥóŕţ šáṽéď óñ ţĥíš ďéṽíçé.~~~~ ~~~~ ~~]',
+	'settings.assistant.reportCopied':
+		'[Ŕéƥóŕţ çóƥíéď. Ƥášţé íţ íñţó áñ éḿáíľ ţó ~~~~ ~~~~ ~~~~ ~~{address}.~]',
+	'settings.assistant.reportEmailSubject':
+		'[Ŕéƥóŕţ: á Ľáḿƥľíğĥţ áššíšţáñţ ŕéšƥóñšé~~~~ ~~~~ ~~~~ ~]',
+	'settings.assistant.reportEmailIntro':
+		'[Í’ḿ ŕéƥóŕţíñğ ţĥíš ŕéšƥóñšé ƒŕóḿ ţĥé Ľáḿƥľíğĥţ áššíšţáñţ áš óƒƒéñšíṽé óŕ ĥáŕḿƒúľ:~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]',
+	'settings.assistant.reportEmailReason': '[Ŵĥý Í’ḿ ŕéƥóŕţíñğ íţ (óƥţíóñáľ):~~~~ ~~~~ ~~~]',
+	'settings.assistant.reportEmailModel': '[Ḿóďéľ: ~~~{provider} · ~~{model}]',
 	'settings.router.title': '[Ḿóďéľ ŕóúţíñğ~~~~ ~]',
 	'settings.router.intro':
 		'[Çĥóóšé á ḿóďéľ šéŕṽíçé ƒóŕ éáçĥ ĵóƀ. Çĥéçķ ŵĥíçĥ šéŕṽíçéš áŕé ŕéáďý áñď ŵĥáţ ţĥéý çáñ ďó.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~]',

@@ -2382,6 +2382,29 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'La ejecución del asistente se detuvo: consulta la transcripción para ver el motivo.',
 	'settings.assistant.stoppedTitle': 'La ejecución del asistente se detuvo',
 	'settings.assistant.stoppedBody': 'Consulta la transcripción para ver el motivo.',
+	// Google Play AI-content policy: report one assistant response by an email draft the DM sends.
+	'settings.assistant.report': 'Denunciar',
+	'settings.assistant.reportWhat': 'esta respuesta',
+	'settings.assistant.reported': 'Denunciada',
+	'settings.assistant.reportTitle': 'Denunciar esta respuesta',
+	'settings.assistant.reportDescription':
+		'Úsalo si una respuesta es ofensiva o dañina. La denuncia se guarda en este dispositivo. No se envía nada hasta que tú mismo envíes el correo.',
+	'settings.assistant.reportTo': 'Para',
+	'settings.assistant.reportSubject': 'Asunto',
+	'settings.assistant.reportBody': 'Borrador del correo',
+	'settings.assistant.reportOpenEmail': 'Abrir borrador del correo',
+	'settings.assistant.reportCopy': 'Copiar denuncia',
+	'settings.assistant.reportKeep': 'Guardar denuncia',
+	'settings.assistant.reportCopyHint': 'Copia la denuncia y envíala por correo a {address}.',
+	'settings.assistant.reportNoAddress':
+		'Esta versión no tiene dirección de correo de soporte, así que la denuncia solo se guarda en este dispositivo.',
+	'settings.assistant.reportSaved': 'Denuncia guardada en este dispositivo.',
+	'settings.assistant.reportCopied': 'Denuncia copiada. Pégala en un correo para {address}.',
+	'settings.assistant.reportEmailSubject': 'Denuncia: una respuesta del asistente de Lamplight',
+	'settings.assistant.reportEmailIntro':
+		'Denuncio esta respuesta del asistente de Lamplight por ofensiva o dañina:',
+	'settings.assistant.reportEmailReason': 'Por qué la denuncio (opcional):',
+	'settings.assistant.reportEmailModel': 'Modelo: {provider} · {model}',
 
 	/* Ajustes › IA y herramientas › Proveedor */
 	'settings.router.title': 'Enrutado de modelos',
