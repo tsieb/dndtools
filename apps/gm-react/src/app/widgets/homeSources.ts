@@ -11,6 +11,7 @@ import {
 } from '@dndtools/core';
 import { translate, type MessageKey, type MessageValues } from '../../i18n';
 import { LIBRARY } from '../nav';
+import { isSectionComingSoon } from '../releaseScope';
 import type { WidgetDataRow } from './dataEnvironment';
 
 /**
@@ -145,7 +146,11 @@ export function resolveHomeSource(
 				rows: LIBRARY.map((section) => ({
 					id: section.id,
 					primary: t(section.labelKey),
-					secondary: counts[section.id] ?? (section.subKey ? t(section.subKey) : ''),
+					// A release build names a coming-soon section as such (releaseScope.ts); its card does
+					// not open, since the hub offers no intent into a coming-soon area.
+					secondary: isSectionComingSoon(section.id)
+						? t('comingSoon.badge')
+						: (counts[section.id] ?? (section.subKey ? t(section.subKey) : '')),
 					icon: section.icon,
 				})),
 			};

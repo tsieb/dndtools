@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	CHARACTER_ENTITY_TYPE,
 	dispatchCommand,
@@ -82,5 +82,25 @@ describe('campaign hero identity and party', () => {
 			},
 		];
 		expect(campaignPartyAvatars(state)).toHaveLength(0);
+	});
+});
+
+describe('the library card in a release build', () => {
+	afterEach(() => vi.unstubAllEnvs());
+	const maps = () =>
+		resolveHomeSource(
+			buildInitialState(DM_ACTOR),
+			DM_ACTOR,
+			'library-sections',
+			englishTranslate,
+		).rows.find((row) => row.id === 'atlas');
+
+	it('counts maps on the dev server', () => {
+		expect(maps()?.secondary).toBe('0 maps');
+	});
+
+	it('names Maps as coming soon while the map builder is gated', () => {
+		vi.stubEnv('VITE_COMING_SOON', '1');
+		expect(maps()?.secondary).toBe('Coming soon');
 	});
 });
