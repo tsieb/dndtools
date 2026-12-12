@@ -81,6 +81,8 @@ import {
 	bindStripeCustomer,
 	stripeCustomerPk,
 } from '../billing/entitlements.ts';
+import { clearCloudLapse, nextCloudLapse, recordCloudLapse } from '../billing/lapse.ts';
+import { CLOUD_RETENTION_MS, cloudDeletionDueAt } from '@dndtools/core';
 
 const APP_TABLE = process.env.APP_TABLE!;
 const SYNC_OPS_TABLE = process.env.SYNC_OPS_TABLE!;
@@ -721,6 +723,30 @@ interface BillingStatus {
 	cancelAtPeriodEnd: boolean;
 	/** The stage is on Stripe LIVE mode; false means test mode (no real charges). */
 	livemode: boolean;
+	/**
+	 * RC-CLD-2.9 — epoch seconds the encrypted cloud copy is deleted (or was due to be) unless the
+	 * account subscribes again: CLOUD_RETENTION_DAYS after the plan ended, or after the current
+	 * period for a subscription set to end. Null while a plan renews, or when none ever existed.
+	 */
+	cloudDeletionAt: number | null;
+}
+
+/** RC-CLD-2.9 — when the cloud copy will be (or was due to be) deleted; see BillingStatus. */
+function scheduledCloudDeletion(row: Record<string, string> | undefined): number | null {
+	if (!row || row.deletedAt) return null;
+	if (row.cloudLapsedAt) {
+		const lapsedMs = Date.parse(row.cloudLapsedAt);
+		return Number.isFinite(lapsedMs) ? Math.floor(cloudDeletionDueAt(lapsedMs) / 1000) : null;
+	}
+	const periodEnd = Number(row.currentPeriodEnd);
+	if (
+		row.cancelAtPeriodEnd === 'true' &&
+		GRANTING_STATUSES.has(row.stripeSubscriptionStatus ?? '') &&
+		Number.isFinite(periodEnd) &&
+		periodEnd > 0
+	)
+		return periodEnd + CLOUD_RETENTION_MS / 1000;
+	return null;
 }
 
 function webOrigin(): string {
@@ -746,6 +772,7 @@ async function billingStatus(
 		currentPeriodEnd: row?.currentPeriodEnd ? Number(row.currentPeriodEnd) || null : null,
 		cancelAtPeriodEnd: row?.cancelAtPeriodEnd === 'true',
 		livemode: runtime.settings.livemode,
+		cloudDeletionAt: scheduledCloudDeletion(row),
 	};
 }
 
@@ -839,6 +866,16 @@ async function setEntitlements(caller: Caller, body: string | undefined) {
 			'This account has an active paid subscription. Change plans from Manage billing instead.',
 		);
 	}
+	// RC-CLD-2.9: leaving a paid preview plan schedules the cloud copy's deletion exactly as a
+	// lapsed subscription does (and a paid plan cancels it), so the sweep can be proved on dev.
+	const updatedAt = nowIso();
+	const cloudLapsedAt = nextCloudLapse(
+		existing,
+		plan === 'lantern' || plan === 'beacon',
+		Date.parse(updatedAt),
+	);
+	if (cloudLapsedAt && cloudLapsedAt !== existing?.cloudLapsedAt)
+		await recordCloudLapse(APP_TABLE, caller.sub, cloudLapsedAt, updatedAt);
 	const written = await putItemConditional(
 		APP_TABLE,
 		{
@@ -847,7 +884,8 @@ async function setEntitlements(caller: Caller, body: string | undefined) {
 			pk: accountPk(caller.sub),
 			sk: SK_ENTITLEMENT,
 			plan,
-			updatedAt: nowIso(),
+			updatedAt,
+			cloudLapsedAt,
 		},
 		{
 			expression: 'attribute_not_exists(#deletedAt)',
@@ -855,7 +893,12 @@ async function setEntitlements(caller: Caller, body: string | undefined) {
 		},
 	);
 	if (!written) throw new AccountDeleted();
-	return json(200, await entitlementResponse(plan as PlanId, { ...(existing ?? {}), plan }));
+	if (!cloudLapsedAt && existing?.cloudLapsedAt)
+		await clearCloudLapse(APP_TABLE, caller.sub, existing.cloudLapsedAt);
+	const view: Record<string, string> = { ...(existing ?? {}), plan };
+	if (cloudLapsedAt) view.cloudLapsedAt = cloudLapsedAt;
+	else delete view.cloudLapsedAt;
+	return json(200, await entitlementResponse(plan as PlanId, view));
 }
 
 // --- Billing (ADR-027) -------------------------------------------------------------------

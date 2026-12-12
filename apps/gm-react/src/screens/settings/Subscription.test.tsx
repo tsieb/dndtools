@@ -99,6 +99,7 @@ const status = (over: Partial<BillingStatus> = {}): BillingStatus => ({
 	currentPeriodEnd: null,
 	cancelAtPeriodEnd: false,
 	livemode: true,
+	cloudDeletionAt: null,
 	...over,
 });
 const subscribedStatus = (over: Partial<BillingStatus> = {}): BillingStatus =>
@@ -313,6 +314,35 @@ describe('subscription lifecycle phases', () => {
 		// The portal stays reachable (invoices), and the paid cards go back to the Upgrade path.
 		expect(named('Manage billing')).toHaveLength(1);
 		expect(named('Subscribe')).toHaveLength(2);
+	});
+
+	it('RC-CLD-2.9: says when the cloud copy will be deleted once the plan is ending or over', async () => {
+		const day = 24 * 60 * 60;
+		const future = Math.floor(Date.now() / 1000) + 30 * day;
+		const futureText = new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(
+			new Date(future * 1000),
+		);
+		const deletionLine = () =>
+			container.querySelector('[data-testid="cloud-deletion"]')?.textContent ?? null;
+
+		await mount(lanternSubscriber({ cancelAtPeriodEnd: true, cloudDeletionAt: future }));
+		expect(deletionLine()).toBe(
+			`The encrypted cloud copy of your vault will be deleted on ${futureText} unless you subscribe again. Campaigns on your devices are not affected.`,
+		);
+
+		await mount(
+			ent({
+				plan: 'hearth',
+				billing: status({ status: 'canceled', cloudDeletionAt: PERIOD_END }),
+			}),
+		);
+		expect(deletionLine()).toBe(
+			`The encrypted cloud copy of your vault was due for deletion on ${periodEndText}. Campaigns on your devices are not affected.`,
+		);
+
+		// A renewing plan has no deletion date to show, even if one were sent.
+		await mount(lanternSubscriber({ cloudDeletionAt: future }));
+		expect(deletionLine()).toBeNull();
 	});
 
 	it('shows no subscription for a live account that never subscribed', async () => {

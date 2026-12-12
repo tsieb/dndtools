@@ -49,6 +49,11 @@ export interface BillingStatus {
 	cancelAtPeriodEnd: boolean;
 	/** False means Stripe TEST mode — no real charges (dev stage). */
 	livemode: boolean;
+	/**
+	 * RC-CLD-2.9 — epoch SECONDS the encrypted cloud copy is deleted (or was due to be) unless the
+	 * account subscribes again; null while a plan renews or when there was never one.
+	 */
+	cloudDeletionAt: number | null;
 }
 
 export interface Entitlements {

@@ -10,11 +10,15 @@
 //      terminal event for an older subscription A arrives, A is ignored — otherwise "cancel old,
 //      start new" would race the account back to the free tier.
 //
+// RC-CLD-2.9: the row also carries `cloudLapsedAt` while a paid plan has ended, which schedules the
+// cloud copy's deletion (billing/lapse.ts); a new paid plan clears it.
+//
 // The account-deletion tombstone (`deletedAt`) is honoured on every write: nothing here can
 // resurrect a deleted account, and the DELETE /account flow deletes the Stripe customer (which
 // cancels its subscriptions) before it removes rows.
 import type Stripe from 'stripe';
 import { getItem, putItemConditional } from '../lib/aws.ts';
+import { clearCloudLapse, nextCloudLapse, recordCloudLapse } from './lapse.ts';
 import type { BillingInterval, BillingRuntime, PaidPlan } from './runtime.ts';
 
 export type PlanId = 'hearth' | PaidPlan;
@@ -43,6 +47,8 @@ export interface DerivedEntitlement {
 	plan: PlanId;
 	granting: boolean;
 	fields: Omit<BillingRowFields, 'billingSyncedAt' | 'lastStripeEventId'>;
+	/** Epoch ms the subscription ended (Stripe's `ended_at`), when it has. RC-CLD-2.9 lapse time. */
+	endedAtMs?: number;
 }
 
 const idOf = (ref: string | { id: string } | null | undefined): string =>
@@ -72,9 +78,11 @@ export function deriveEntitlement(
 		(item as { current_period_end?: number } | undefined)?.current_period_end ??
 		(subscription as unknown as { current_period_end?: number }).current_period_end ??
 		0;
+	const endedAt = (subscription as { ended_at?: number | null }).ended_at;
 	return {
 		plan: granting && mapped ? mapped.plan : 'hearth',
 		granting,
+		...(typeof endedAt === 'number' && endedAt > 0 ? { endedAtMs: endedAt * 1000 } : {}),
 		fields: {
 			billingProvider: 'stripe',
 			stripeCustomerId: idOf(subscription.customer as string | { id: string }),
@@ -124,6 +132,15 @@ export async function applyEntitlement(
 		// Rule 2: an ended subscription that is not the one the account is bound to.
 		return 'ignored-other-subscription';
 	}
+	// RC-CLD-2.9: when the paid plan ends, record when (index first, then the row that names it).
+	const cloudLapsedAt = nextCloudLapse(
+		existing,
+		derived.granting,
+		Date.parse(nowIso),
+		derived.endedAtMs,
+	);
+	if (cloudLapsedAt && cloudLapsedAt !== existing?.cloudLapsedAt)
+		await recordCloudLapse(table, sub, cloudLapsedAt, nowIso);
 	const row: Record<string, string | number | undefined> = {
 		...key,
 		plan: derived.plan,
@@ -134,6 +151,7 @@ export async function applyEntitlement(
 		stripeCustomerId: derived.fields.stripeCustomerId || existing?.stripeCustomerId || '',
 		billingSyncedAt: fetchedAt,
 		lastStripeEventId: eventId,
+		cloudLapsedAt,
 	};
 	const written = await putItemConditional(table, row, {
 		// Rule 1 (stale guard) + the tombstone. `<=` rather than `<` so a retry of the SAME fetch
@@ -143,7 +161,12 @@ export async function applyEntitlement(
 		names: { '#deletedAt': 'deletedAt', '#syncedAt': 'billingSyncedAt' },
 		values: { ':fetchedAt': fetchedAt },
 	});
-	if (written) return 'written';
+	if (written) {
+		// Resubscribed inside the window: the deletion is off, and its index record goes too.
+		if (!cloudLapsedAt && existing?.cloudLapsedAt)
+			await clearCloudLapse(table, sub, existing.cloudLapsedAt);
+		return 'written';
+	}
 	const after = await getItem(table, key, true);
 	return after?.deletedAt ? 'account-deleted' : 'stale';
 }

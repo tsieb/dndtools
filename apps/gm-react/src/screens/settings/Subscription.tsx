@@ -94,6 +94,17 @@ export function SettingsSubscription() {
 			Toaster.error(e instanceof Error ? e.message : t('upgrade.portal.failed'));
 		});
 	};
+	// RC-CLD-2.9: once a plan is ending or over, say when the cloud copy goes (the Terms' promise).
+	const deletionAt = ent.billing?.cloudDeletionAt ?? null;
+	const deletionLine =
+		deletionAt != null && (phase === 'ending' || phase === 'ended')
+			? t(
+					deletionAt * 1000 > Date.now()
+						? 'settings.subscription.cloudDeletion'
+						: 'settings.subscription.cloudDeleted',
+					{ date: formatDate(deletionAt * 1000, { dateStyle: 'long' }) },
+				)
+			: null;
 	const phaseLine =
 		phase === 'renewing'
 			? t('settings.subscription.renewsOn', { date: periodEnd })
@@ -201,6 +212,18 @@ export function SettingsSubscription() {
 					>
 						{phaseLine}
 					</div>
+					{deletionLine && (
+						<div
+							data-testid="cloud-deletion"
+							style={{
+								font: `var(--text-xs)/1.5 ${T.sans}`,
+								color: T.sub,
+								marginTop: T.space.oneHalf,
+							}}
+						>
+							{deletionLine}
+						</div>
+					)}
 					{informsOnly && (
 						<div
 							style={{

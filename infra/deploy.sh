@@ -203,6 +203,36 @@ case "$STACK" in
     if [ "$STACK" = "app-api" ] && [ -n "$SYNC_OPS_TABLE_NAME" ]; then
       PARAM_OVERRIDES+=("SyncOpsTableName=$SYNC_OPS_TABLE_NAME")
     fi
+    # RC-CLD-2.9 lapse sweep (deletes a vault's cloud copy 30 days after its plan ends). Safe by
+    # default: dev runs it as a daily DRY RUN (logs only); prod stays OFF until the operator sets it
+    # explicitly, once, in SSM (read here for the same reason as invite-sender below, so a later
+    # deploy can never silently change it):
+    #   aws ssm put-parameter --name /dndtools/<stage>/sync/lapse-purge-mode \
+    #     --type String --value enforce --overwrite ...      (off | dry-run | enforce)
+    # DNDTOOLS_LAPSE_PURGE_MODE overrides both for one deploy. See docs/runbooks/stripe-billing.md.
+    if [ "$STACK" = "sync-api" ]; then
+      LAPSE_PURGE_MODE="${DNDTOOLS_LAPSE_PURGE_MODE:-}"
+      if [ -z "$LAPSE_PURGE_MODE" ]; then
+        LAPSE_PURGE_MODE=$(aws ssm get-parameter \
+          --name "/dndtools/$STAGE/sync/lapse-purge-mode" \
+          --query 'Parameter.Value' \
+          --output text \
+          --region "$REGION" \
+          --profile "$PROFILE" 2>/dev/null || true)
+      fi
+      if [ -z "$LAPSE_PURGE_MODE" ]; then
+        case "$STAGE" in
+          dev)  LAPSE_PURGE_MODE=dry-run ;;
+          *)    LAPSE_PURGE_MODE=off ;;
+        esac
+      fi
+      case "$LAPSE_PURGE_MODE" in
+        off|dry-run|enforce) ;;
+        *) echo "invalid lapse purge mode '$LAPSE_PURGE_MODE' (expected off, dry-run or enforce)" >&2; exit 1 ;;
+      esac
+      echo "    cloud-copy lapse sweep for $STAGE: $LAPSE_PURGE_MODE"
+      PARAM_OVERRIDES+=("LapsePurgeMode=$LAPSE_PURGE_MODE")
+    fi
     # Invite email stays disabled (fail-closed) until a verified sender is configured. The
     # value cannot live in samconfig: these CLI --parameter-overrides REPLACE the samconfig
     # list wholesale, so anything set there is silently dropped on every deploy. It is read

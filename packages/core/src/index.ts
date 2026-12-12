@@ -6221,3 +6221,10 @@ export {
 } from './commands/widget-package';
 export { handleRepointWidget } from './commands/scene';
 export { forkWidgetPackageInputSchema, repointWidgetInputSchema } from './schemas/commands';
+
+// RC-CLD-2.9 — the cloud copy's post-plan retention, shared by the Terms and the lapse sweep.
+export {
+	CLOUD_RETENTION_DAYS,
+	CLOUD_RETENTION_MS,
+	cloudDeletionDueAt,
+} from './sync/cloud-retention';

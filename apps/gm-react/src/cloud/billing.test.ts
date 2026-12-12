@@ -53,6 +53,7 @@ const status = (over: Partial<BillingStatus> = {}): BillingStatus => ({
 	currentPeriodEnd: null,
 	cancelAtPeriodEnd: false,
 	livemode: false,
+	cloudDeletionAt: null,
 	...over,
 });
 const view = (

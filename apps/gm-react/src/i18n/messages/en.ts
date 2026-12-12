@@ -1745,6 +1745,10 @@ export const en = {
 	'settings.subscription.pastDue':
 		'The last payment failed. Update your card from Manage billing to keep cloud features.',
 	'settings.subscription.endedOn': 'Your subscription has ended. You are on the free plan.',
+	'settings.subscription.cloudDeletion':
+		'The encrypted cloud copy of your vault will be deleted on {date} unless you subscribe again. Campaigns on your devices are not affected.',
+	'settings.subscription.cloudDeleted':
+		'The encrypted cloud copy of your vault was due for deletion on {date}. Campaigns on your devices are not affected.',
 	'settings.subscription.noSubscription': 'No active subscription.',
 	'settings.subscription.manageBilling': 'Manage billing',
 	'settings.subscription.manageAt': 'Manage at {host}',

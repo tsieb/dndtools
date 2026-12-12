@@ -60,6 +60,10 @@ function normalizeBilling(value: unknown): BillingStatus | null {
 				: null,
 		cancelAtPeriodEnd: b.cancelAtPeriodEnd === true,
 		livemode: b.livemode === true,
+		cloudDeletionAt:
+			typeof b.cloudDeletionAt === 'number' && Number.isFinite(b.cloudDeletionAt)
+				? b.cloudDeletionAt
+				: null,
 	};
 }
 export { PLAN_IDS } from './appApi';

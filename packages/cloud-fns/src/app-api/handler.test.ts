@@ -603,6 +603,32 @@ describe('entitlements (explicit dev preview)', () => {
 		const res = await call(event('POST /account/entitlements', { body: { plan: 'platinum' } }));
 		expect(res.status).toBe(400);
 	});
+
+	it('RC-CLD-2.9: leaving a paid preview plan schedules the cloud deletion; a paid plan cancels it', async () => {
+		const lapseRows = () => [...store.items.values()].filter((row) => row.pk === 'cloud-lapse');
+		// Never paid: going "to" the free plan schedules nothing.
+		await call(event('POST /account/entitlements', { body: { plan: 'hearth' } }));
+		expect(lapseRows()).toEqual([]);
+		expect(store.items.get('account#user-1|entitlement')?.cloudLapsedAt).toBeUndefined();
+
+		await call(event('POST /account/entitlements', { body: { plan: 'lantern' } }));
+		await call(event('POST /account/entitlements', { body: { plan: 'hearth' } }));
+		const lapsedAt = store.items.get('account#user-1|entitlement')?.cloudLapsedAt;
+		expect(lapsedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+		expect(lapseRows()).toEqual([
+			expect.objectContaining({ sk: `${lapsedAt}#user-1`, sub: 'user-1', lapsedAt }),
+		]);
+
+		// The clock never restarts while the plan stays free.
+		await call(event('POST /account/entitlements', { body: { plan: 'hearth' } }));
+		expect(store.items.get('account#user-1|entitlement')?.cloudLapsedAt).toBe(lapsedAt);
+		expect(lapseRows()).toHaveLength(1);
+
+		// Subscribing again inside the window cancels the deletion and its record.
+		await call(event('POST /account/entitlements', { body: { plan: 'beacon' } }));
+		expect(store.items.get('account#user-1|entitlement')?.cloudLapsedAt).toBeUndefined();
+		expect(lapseRows()).toEqual([]);
+	});
 });
 
 describe('marketplace', () => {
@@ -2129,6 +2155,8 @@ describe('billing (ADR-027 — hosted Checkout + portal; the webhook writes plan
 			currentPeriodEnd: 1800000000,
 			cancelAtPeriodEnd: true,
 			livemode: false,
+			// RC-CLD-2.9: set to end, so the cloud copy goes 30 days after the period does.
+			cloudDeletionAt: 1800000000 + 30 * 86400,
 		});
 	});
 
