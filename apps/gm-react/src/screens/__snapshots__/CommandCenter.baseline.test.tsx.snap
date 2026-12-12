@@ -3,17 +3,17 @@
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop core tier · aria 1`] = `
 "- text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New note Lore, quest, or handout"
@@ -28,7 +28,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 ""Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -36,13 +36,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -58,7 +58,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -97,11 +97,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop core tier · focus order 1`] = `
-"button Open scene
-button New scene
+"button Open screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New note Lore, quest, or handout
@@ -113,7 +113,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop core tier · headings 1`] = `
 "h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Library"
 `;
@@ -121,17 +121,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop intermediate tier · aria 1`] = `
 "- text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -150,7 +150,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 ""Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -158,13 +158,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -180,7 +180,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -235,11 +235,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings exp
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop intermediate tier · focus order 1`] = `
-"button Open scene
-button New scene
+"button Open screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -254,7 +254,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > Manage follows the settings experience tier > desktop intermediate tier · headings 1`] = `
 "h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -274,14 +274,14 @@ exports[`Command Center baselines (RC-CAN-7.6) > an empty vault > desktop empty 
   - listitem "Not done yet Invite players or open the player view A started session lets you send each player a view, and they see only what you show them. Start a session Invite players"
 - text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- text: Resume or open a screen to run live play
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - text: No screens yet
 - button "New screen from a template"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -366,15 +366,15 @@ exports[`Command Center baselines (RC-CAN-7.6) > an empty vault > desktop empty 
 "Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play"
+"Resume or open a screen to run live play"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <svg aria-hidden="true">
 "No screens yet"
 <button type="button">
@@ -384,7 +384,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > an empty vault > desktop empty 
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -455,10 +455,10 @@ button New screen from a template
 button Open Session
 button Start a session
 button Invite players
-button Open scene
-button New scene
+button Open screen
+button New screen
 button New screen from a template
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -475,7 +475,7 @@ button Notes 0 notes"
 exports[`Command Center baselines (RC-CAN-7.6) > an empty vault > desktop empty vault · headings 1`] = `
 "h2 Your first session
 h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -495,17 +495,17 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault with no scenes > des
   - listitem "Not done yet Invite players or open the player view A started session lets you send each player a view, and they see only what you show them. Start a session Invite players"
 - text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - text: No screens yet
 - button "New screen from a template"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -588,7 +588,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault with no scenes > des
 "Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -596,13 +596,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault with no scenes > des
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <svg aria-hidden="true">
 "No screens yet"
 <button type="button">
@@ -612,7 +612,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault with no scenes > des
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -683,10 +683,10 @@ button New screen from a template
 button Open Session
 button Start a session
 button Invite players
-button Open scene
-button New scene
+button Open screen
+button New screen
 button New screen from a template
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -703,7 +703,7 @@ button Notes 5 notes"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault with no scenes > desktop no scenes · headings 1`] = `
 "h2 Your first session
 h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -712,17 +712,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > desktop idle · aria 1`] = `
 "- text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -742,7 +742,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > des
 ""Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -750,13 +750,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > des
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -772,7 +772,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > des
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -832,11 +832,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > des
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > desktop idle · focus order 1`] = `
-"button Open scene
-button New scene
+"button Open screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -852,7 +852,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, desktop > desktop idle · headings 1`] = `
 "h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -861,17 +861,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > phone idle · aria 1`] = `
 "- text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -891,7 +891,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 ""Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -899,13 +899,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -921,7 +921,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -981,11 +981,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > phone idle · focus order 1`] = `
-"button Open scene
-button New scene
+"button Open screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -1001,7 +1001,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > phone idle · headings 1`] = `
 "h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -1010,17 +1010,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > rail idle · aria 1`] = `
 "- text: Command Center
 - heading "Your campaign" [level=2]
-- text: Resume or open a scene to run live play · 3 in the party
+- text: Resume or open a screen to run live play · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Open scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Open screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -1040,7 +1040,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 ""Command Center"
 <h2>
   "Your campaign"
-"Resume or open a scene to run live play · 3 in the party"
+"Resume or open a screen to run live play · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -1048,13 +1048,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Open scene"
+  "Open screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -1070,7 +1070,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -1130,11 +1130,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phon
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > rail idle · focus order 1`] = `
-"button Open scene
-button New scene
+"button Open screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -1150,7 +1150,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, idle, rail and phone > rail idle · headings 1`] = `
 "h2 Your campaign
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -1159,17 +1159,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table scene > desktop live scene · aria 1`] = `
 "- text: Session live
 - heading "The Sunken Crypt" [level=2]
-- text: Combat, initiative & rolls run inside the scene · 3 in the party
+- text: Combat, initiative & rolls run inside the screen · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
-- button "Enter scene"
-- heading "Scenes" [level=2]
-- button "New scene"
+- button "Enter screen"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Live The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -1189,7 +1189,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table sce
 ""Session live"
 <h2>
   "The Sunken Crypt"
-"Combat, initiative & rolls run inside the scene · 3 in the party"
+"Combat, initiative & rolls run inside the screen · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -1197,13 +1197,13 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table sce
 <span role="img" aria-label="Tormund Ironfist" title="Tormund Ironfist">
   "TI"
 <button type="button">
-  "Enter scene"
+  "Enter screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -1218,7 +1218,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table sce
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -1278,11 +1278,11 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table sce
 `;
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table scene > desktop live scene · focus order 1`] = `
-"button Enter scene
-button New scene
+"button Enter screen
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Live The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -1298,7 +1298,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on a table scene > desktop live scene · headings 1`] = `
 "h2 The Sunken Crypt
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"
@@ -1307,17 +1307,17 @@ h2 Library"
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM screen > desktop live gm screen · aria 1`] = `
 "- text: Session live
 - heading "DM screen" [level=2]
-- text: Combat, initiative & rolls run inside the scene · 3 in the party
+- text: Combat, initiative & rolls run inside the screen · 3 in the party
 - img "Brother Calloway"
 - img "Sera Duskwhisper"
 - img "Tormund Ironfist"
 - button "Open DM screen"
-- heading "Scenes" [level=2]
-- button "New scene"
+- heading "Screens" [level=2]
+- button "New screen"
 - button "Ready Harbor of Saltreach town · 0 widgets"
 - button "Draft The Sunken Crypt dungeon · 3 widgets"
 - heading "Create" [level=2]
-- button "New scene A canvas for the table"
+- button "New screen A canvas for the table"
 - button "New character PC, NPC, or monster"
 - button "New map Battle map or region"
 - button "New widget A tracker for your DM screen"
@@ -1337,7 +1337,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM scre
 ""Session live"
 <h2>
   "DM screen"
-"Combat, initiative & rolls run inside the scene · 3 in the party"
+"Combat, initiative & rolls run inside the screen · 3 in the party"
 <span role="img" aria-label="Brother Calloway" title="Brother Calloway">
   "BC"
 <span role="img" aria-label="Sera Duskwhisper" title="Sera Duskwhisper">
@@ -1348,10 +1348,10 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM scre
   "Open DM screen"
   <svg aria-hidden="true">
 <h2>
-  "Scenes"
+  "Screens"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
 <button type="button">
   <svg aria-hidden="true">
   "Ready"
@@ -1367,7 +1367,7 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM scre
   "Create"
 <button type="button">
   <svg aria-hidden="true">
-  "New scene"
+  "New screen"
   "A canvas for the table"
 <button type="button">
   <svg aria-hidden="true">
@@ -1428,10 +1428,10 @@ exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM scre
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM screen > desktop live gm screen · focus order 1`] = `
 "button Open DM screen
-button New scene
+button New screen
 button Ready Harbor of Saltreach town · 0 widgets
 button Draft The Sunken Crypt dungeon · 3 widgets
-button New scene A canvas for the table
+button New screen A canvas for the table
 button New character PC, NPC, or monster
 button New map Battle map or region
 button New widget A tracker for your DM screen
@@ -1447,7 +1447,7 @@ button Notes 5 notes"
 
 exports[`Command Center baselines (RC-CAN-7.6) > demo vault, live on the GM screen > desktop live gm screen · headings 1`] = `
 "h2 DM screen
-h2 Scenes
+h2 Screens
 h2 Create
 h2 Manage
 h2 Library"

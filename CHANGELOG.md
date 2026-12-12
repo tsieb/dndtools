@@ -31,6 +31,8 @@ v1 document-editor have been removed; that application's last state is preserved
   output. It shows the whole email draft to our support address with the response quoted in it,
   then opens that draft in your mail app (or copies it, on desktop). The report is also saved on
   this device. Nothing is sent until you send the email yourself.
+- The Command Center now says "screen" like the rest of the app: its section is Screens, and its
+  buttons read New screen, Open screen and Enter screen.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.

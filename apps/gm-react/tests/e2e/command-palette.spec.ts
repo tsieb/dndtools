@@ -516,7 +516,7 @@ test.describe('command palette: the ⌘K quick-switcher', () => {
 	});
 
 	// The DM's landing surface contained NO heading of any level: the 23px hero was a styled <div>
-	// and the four section labels (Scenes / Create / Manage / Library) were styled <span>s, so a
+	// and the four section labels (Screens / Create / Manage / Library) were styled <span>s, so a
 	// screen-reader user could not navigate `/` by heading or rotor and the groupings were conveyed
 	// by typography alone (WCAG 1.3.1 / 2.4.6). Every sibling surface already emits real headings.
 	test('the hub is navigable by heading', async ({ page }) => {
@@ -527,7 +527,7 @@ test.describe('command palette: the ⌘K quick-switcher', () => {
 		const main = page.locator('#main-content');
 		// AppShell owns the route <h1>; the hub's own hero and section labels are <h2>s under it.
 		await expect(main.getByRole('heading', { level: 2, name: 'Your campaign' })).toBeVisible();
-		for (const label of ['Scenes', 'Create', 'Manage']) {
+		for (const label of ['Screens', 'Create', 'Manage']) {
 			await expect(main.getByRole('heading', { level: 2, name: label, exact: true })).toHaveCount(
 				1,
 			);
