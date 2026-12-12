@@ -49,13 +49,15 @@ test.describe('session-live shell posture', () => {
 		await goLive(page);
 
 		if (phone(info)) {
-			// The phone posture: a 16px accent strip above the tab bar carrying the elapsed time, and
+			// The phone posture: a 20px accent strip above the tab bar carrying the elapsed time at the
+			// 12px readable floor (UX third pass; it was 16px with 10px text), and
 			// no top-bar chip (a 375px top bar has no room for a fourth element).
 			const strip = page.getByTestId('phone-session-strip');
 			await expect(strip).toBeVisible();
 			await expect(strip).toContainText(/Session live/);
 			await expect(strip).toHaveText(/\d\d:\d\d/);
-			expect(await strip.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(16);
+			expect(await strip.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(20);
+			expect(await strip.evaluate((el) => getComputedStyle(el).fontSize)).toBe('12px');
 			await expect(page.getByTestId('topbar-session-live')).toHaveCount(0);
 			return;
 		}

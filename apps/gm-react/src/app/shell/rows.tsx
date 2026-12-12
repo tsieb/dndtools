@@ -8,7 +8,7 @@ import { useSessionPosture } from './session-posture';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { type SceneListEntry } from '@dndtools/core';
 import { Icon, IconButton, Menu, StatusDot, Toaster } from '../../ds';
-import { T, srOnly } from '../screen-kit';
+import { T, srOnly, metaSize } from '../screen-kit';
 
 /* The shared sidebar row vocabulary: a section row, a scene row, a group heading, and the DM
  * presence hook the sidebar footer reads. Extracted from AppShell.tsx unchanged (RC-STB-2.6);
@@ -107,7 +107,7 @@ export function SceneSideRow({
 					<span
 						style={{
 							display: 'block',
-							font: `10.5px ${T.sans}`,
+							font: `${metaSize(10.5)} ${T.sans}`,
 							color: T.sub,
 							whiteSpace: 'nowrap',
 							overflow: 'hidden',
@@ -209,7 +209,11 @@ export function SideRow({
 				>
 					{label}
 				</span>
-				{sub && <span style={{ ...ROW_TEXT, font: `11px ${T.sans}`, color: T.sub }}>{sub}</span>}
+				{sub && (
+					<span style={{ ...ROW_TEXT, font: `${metaSize(11)} ${T.sans}`, color: T.sub }}>
+						{sub}
+					</span>
+				)}
 			</span>
 			{badge}
 			{right}
@@ -227,7 +231,7 @@ export function SideGroup({
 	children: ReactNode;
 }) {
 	const eb: CSSProperties = {
-		font: `600 11px ${T.sans}`,
+		font: `600 ${metaSize(11)} ${T.sans}`,
 		letterSpacing: '.09em',
 		textTransform: 'uppercase',
 		color: T.sub,
@@ -335,7 +339,7 @@ export function PinnedScreenRows({ onOpen }: { onOpen?: () => void }) {
 					style={{
 						display: 'block',
 						padding: 'var(--space-1) var(--space-2)',
-						font: `11.5px ${T.sans}`,
+						font: `${metaSize(11.5)} ${T.sans}`,
 						color: T.sub,
 					}}
 				>

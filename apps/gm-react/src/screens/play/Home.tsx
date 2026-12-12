@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button, Icon } from '../../ds';
-import { T, eb } from '../../app/screen-kit';
+import { T, eb, metaSize } from '../../app/screen-kit';
 import { useAssetObjectUrl } from '../../platform/assetUrl';
 import { useViewport } from '../../app/useViewport';
 import { PartyBoardTiles } from '../../app/character/PartyPanel';
@@ -210,7 +210,7 @@ export function StageSection({
 									padding: `${T.space.one} ${T.space.two}`,
 									borderRadius: T.radius.md,
 									background: 'rgba(8,5,3,.6)',
-									font: `11px ${T.sans}`,
+									font: `${metaSize(11)} ${T.sans}`,
 									color: 'rgba(243,231,210,.75)',
 								}}
 							>
@@ -340,7 +340,7 @@ export function StageSection({
 									<Icon name="check" size={15} />
 									{ready ? t('play.polish.ready') : t('play.polish.notReady')}
 								</button>
-								<span style={{ font: `11px ${T.sans}`, color: T.ter }}>
+								<span style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
 									{presenceShared ? t('play.polish.presenceLive') : t('play.polish.presenceLocal')}
 								</span>
 							</>
@@ -410,7 +410,7 @@ export function StageSection({
 											{c.name}
 										</span>
 										{c.kind === 'pc' && c.hp != null && (
-											<span style={{ font: `11px ${T.mono}`, color: T.ter }}>
+											<span style={{ font: `${metaSize(11)} ${T.mono}`, color: T.ter }}>
 												{c.hp}/{c.maxHp}
 											</span>
 										)}

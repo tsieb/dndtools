@@ -8,7 +8,7 @@ import {
 	type PreparedSpell,
 	type SpellSlotLevel,
 } from '@dndtools/core';
-import { Panel, T, eb, mono } from '../../../app/screen-kit';
+import { Panel, T, eb, mono, metaSize } from '../../../app/screen-kit';
 import { useI18n } from '../../../i18n';
 import type { SheetField, SheetIO, SheetSubject } from './subject';
 import { useSpellEditor } from './useSpellEditor';
@@ -211,7 +211,7 @@ function SpellsPanelBody({
 										<span
 											style={{
 												display: 'block',
-												font: `11px ${T.sans}`,
+												font: `${metaSize(11)} ${T.sans}`,
 												color: T.ter,
 												marginTop: 1,
 											}}
@@ -246,7 +246,7 @@ function SpellsPanelBody({
 											boxSizing: 'border-box',
 											borderRadius: 14,
 											cursor: 'pointer',
-											font: `11px ${T.sans}`,
+											font: `${metaSize(11)} ${T.sans}`,
 											border: `1px solid ${s.prepared ? T.accBd : T.bd}`,
 											background: s.prepared ? T.accSub : T.surf,
 											color: s.prepared ? T.acc : T.ter,

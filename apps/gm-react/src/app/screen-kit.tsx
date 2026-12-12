@@ -148,6 +148,12 @@ export const T = {
 } as const;
 
 /**
+ * Dense meta text (ux-review item 7): its desktop size, lifted to the 12px floor on a phone by
+ * `--text-floor-phone` (tokens/typography.css). Phone-only text uses `var(--text-floor)`.
+ */
+export const metaSize = (px: number) => `max(${px}px, var(--text-floor-phone))`;
+
+/**
  * The app-wide eyebrow: a small uppercase section label. It was `--color-text-tertiary`, which is
  * `#837057` in parchment — 4.01:1 on `--color-bg` and 3.54:1 on `--color-surface-sunken`, i.e. below
  * WCAG 1.4.3's 4.5:1 for 11px text. That token is tuned for `--color-surface-raised` only (its own
@@ -157,7 +163,7 @@ export const T = {
  * 6.28:1 on sunken and maps to `CanvasText`.
  */
 export const eb: CSSProperties = {
-	font: `600 11px ${T.sans}`,
+	font: `600 ${metaSize(11)} ${T.sans}`,
 	letterSpacing: '.09em',
 	textTransform: 'uppercase',
 	color: T.sub,

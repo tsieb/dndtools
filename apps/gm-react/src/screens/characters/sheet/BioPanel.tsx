@@ -1,5 +1,5 @@
 import { Icon } from '../../../ds';
-import { Panel } from '../../../app/screen-kit';
+import { Panel, metaSize } from '../../../app/screen-kit';
 import { type CharacterView, type SearchHit } from '@dndtools/core';
 import { T } from '../../../app/screen-kit';
 import { useI18n } from '../../../i18n';
@@ -63,7 +63,7 @@ export function BioPanel({
 							>
 								{hit.title}
 							</span>
-							<span style={{ font: `11px ${T.sans}`, color: T.ter }}>
+							<span style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
 								{hit.type === 'note' ? 'Note' : 'Story entry'}
 							</span>
 						</button>
