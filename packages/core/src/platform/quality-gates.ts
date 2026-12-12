@@ -113,10 +113,10 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 		script: 'lint:boundary',
 		owner: 'platform',
 		reason:
-			'Enforces the processing/display + platform-primitive boundaries that the whole architecture depends on.',
+			'Enforces the processing/display + platform-primitive boundaries that the whole architecture depends on, and fails on any platform-access exception that no longer covers a real access.',
 		protects: ['boundary-violation', 'visibility-leak'],
 		selectsOnPaths: ['apps/gm-react/**', 'packages/core/**'],
-		lastReviewed: '2026-07-08',
+		lastReviewed: '2026-12-12',
 	},
 	{
 		id: 'repo-boundary-audit',
@@ -156,10 +156,11 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 		tier: 'full',
 		script: 'check',
 		owner: 'platform',
-		reason: 'Full gate: boundary lint + typecheck + the complete unit suite.',
+		reason:
+			'Full gate: system-package validation + Android static preflight + this gate registry + boundary lint + typecheck + the complete unit suite (critical, cloud, app, tooling).',
 		protects: ['platform-regression', 'boundary-violation'],
 		selectsOnPaths: ['apps/gm-react/**', 'packages/core/**'],
-		lastReviewed: '2026-07-08',
+		lastReviewed: '2026-12-12',
 	},
 	{
 		id: 'e2e',
@@ -170,7 +171,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 			'Playwright browser automation for visible app flows (Scene create/reload, navigation, platform profiles, onboarding) before a release.',
 		protects: ['platform-regression', 'accessibility-breakage', 'visibility-leak'],
 		selectsOnPaths: ['apps/gm-react/**'],
-		lastReviewed: '2026-07-08',
+		lastReviewed: '2026-12-12',
 	},
 ];
 
