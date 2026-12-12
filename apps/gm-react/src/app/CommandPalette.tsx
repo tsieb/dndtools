@@ -40,7 +40,7 @@ import {
 } from './shortcuts/palettePresentation';
 import { paletteActions } from './shortcuts/paletteActions';
 import { isComingSoon, isRouteComingSoon } from './releaseScope';
-import { billingShowsPlanOffers } from '../cloud/billing';
+import { billingShowsPlanOffers } from '../cloud/planOffers';
 import { KIND_ICON, KIND_LABEL, KIND_PLURAL_LABEL } from '../screens/graph/presentation';
 /** The remembered row ids, newest first. Device-scoped UI history, never vault state. */
 function readRecentIds(): string[] {
