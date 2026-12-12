@@ -33,7 +33,7 @@ To hide the guide, choose **Hide guide**. The same list stays in **Help → Gett
 
 **Command Center** is your starting point. **GM screen** holds the widgets you want beside you. **Session** holds live play; **Characters**, **Maps**, and **Notes** hold your material. On a phone, use **More** for destinations that do not fit in the bottom bar. Your chosen game system may use a different name for the GM.
 
-Open **Help** for the first-session guide, these guides, and what changed in the latest release. It is the Help button in the top bar, in the same place on every screen, on a phone too. Help opens on the guide for the screen you are on; **All help topics** goes back to the full list. To prepare your first evening, read **Running a session**. If people are joining from their own devices, read **Remote play** too.
+Open **Help** for the first-session guide, these guides, and what changed in the latest release. It is the Help button in the top bar, or the Help row just above the tab bar on a phone. Help opens on the guide for the screen you are on; **All help topics** goes back to the full list. To prepare your first evening, read **Running a session**. If people are joining from their own devices, read **Remote play** too.
 
 <!-- keyboard -->
 

@@ -44,8 +44,6 @@ v1 document-editor have been removed; that application's last state is preserved
   region, so moving by region no longer skips it.
 - The Command Center now says "screen" like the rest of the app: its section is Screens, and its
   buttons read New screen, Open screen and Enter screen.
-- On a phone, Help now sits in the top bar, where it is on tablets and desktops, instead of taking
-  a row above the tab bar, so every screen has more room.
 - On a phone, small text such as the tab labels, the "Session live" strip and the details on
   character cards, sheets and the companion is never smaller than 12 pixels. Tablets and desktops
   are unchanged.

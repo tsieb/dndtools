@@ -52,7 +52,7 @@ export function hasUnseenWhatsNew(): boolean {
 }
 
 // RC-UX-6.1 — one Help menu per shell. Every trigger flips this shared flag and `HelpHost` renders
-// the only instance, so a trigger in any chrome (or a guide's own link) can never open two copies or
+// the only instance, so the phone footer and the desktop top bar can never open two copies or
 // mount the dialog inside their own (possibly transformed) chrome.
 let helpOpen = false;
 const helpListeners = new Set<() => void>();
@@ -104,9 +104,9 @@ export function HelpHost() {
 }
 
 /**
- * The Help trigger. The top bar mounts the `outline` one on every tier, the phone included (RC-DOC-1.3;
- * the phone's own Help row above the tab bar is gone, UX third pass). WCAG 3.2.6 asks for Help in a
- * CONSISTENT place on every screen; every trigger opens `HelpHost`.
+ * The Help trigger. The top bar mounts the `outline` one on the tiers with no phone tab bar
+ * (RC-DOC-1.3); `Footer.tsx` mounts the `ghost` one in the row above the phone tab bar. WCAG 3.2.6
+ * asks for Help in a CONSISTENT place on every screen; both open `HelpHost`.
  *
  * RC-UX-6.6 (ONB-10) — it carries the word Help on every tier. An "i" icon alone read as About, and
  * the guides and the tour tell a lost GM to "open Help".
