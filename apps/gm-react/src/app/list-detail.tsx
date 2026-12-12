@@ -58,8 +58,12 @@ export const CONTENTS: CSSProperties = { display: 'contents' };
  * own close affordance (a BackBar, a Cancel); closing it gives the list the full width back.
  *
  * With `detailKey` — the detail is something the user OPENED (a route id, an editor) — opening or
- * switching moves focus into the pane and scrolls it to the top (unless the detail focused a field
- * of its own, like a new note's body), and closing returns focus to the control that opened it.
+ * switching moves focus into the pane and scrolls it to the top, and closing returns focus to the
+ * control that opened it. The pane is the landing spot so a screen reader announces the opened
+ * item's name (the region's label) before anything inside it; an editor's autoFocused field does not
+ * override that (the quest and faction editors). `keepDetailFocus` is the one opt-out: a detail that
+ * exists to be typed into at once (a NEW note's body, FRICTIONLESS M5) keeps the focus it moved into
+ * the pane itself.
  * Omit it for a detail that is always shown (Atlas's selected map), where following the selection
  * would pull focus out of the list on every pick.
  *
@@ -78,6 +82,7 @@ export function ListDetail({
 	detail,
 	detailLabel,
 	detailKey,
+	keepDetailFocus = false,
 }: {
 	list: ReactNode;
 	/** The open detail, or null/false when nothing is open. */
@@ -85,6 +90,11 @@ export function ListDetail({
 	/** Accessible name of the detail region — the open item's own name. */
 	detailLabel: string;
 	detailKey?: string | null;
+	/**
+	 * Leave focus on a field the opened detail focused itself, instead of moving it to the pane. Only
+	 * for a detail the user opened to type into straight away (Knowledge's new note).
+	 */
+	keepDetailFocus?: boolean;
 }) {
 	const split = useListDetailSplit();
 	const open = detail !== null && detail !== undefined && detail !== false;
@@ -110,10 +120,16 @@ export function ListDetail({
 			// FRICTIONLESS M5: keep a focus the detail itself moved into the pane (a new note's body),
 			// not a pane control that was already focused when the switch was asked for.
 			const claimed =
-				!!pane && active !== pane && pane.contains(active) && active !== focusAtOpen.current;
+				keepDetailFocus &&
+				!!pane &&
+				active !== pane &&
+				pane.contains(active) &&
+				active !== focusAtOpen.current;
 			// Remember the list control that opened it — but not a link followed from INSIDE the pane
-			// (a backlink), which should hand focus back to the original opener on close.
-			const opener = claimed ? focusAtOpen.current : active;
+			// (a backlink), which should hand focus back to the original opener on close. When focus is
+			// already inside the pane (a field the detail autoFocused), the opener is where focus was
+			// when the detail was asked for.
+			const opener = pane?.contains(active) ? focusAtOpen.current : active;
 			if (opener instanceof HTMLElement && opener !== document.body && !pane?.contains(opener)) {
 				openerRef.current = opener;
 			}
@@ -129,7 +145,7 @@ export function ListDetail({
 		// never pull focus back from somewhere the user has since moved it.
 		const active = document.activeElement;
 		if (opener?.isConnected && (active === null || active === document.body)) opener.focus();
-	}, [split, detailKey]);
+	}, [split, detailKey, keepDetailFocus]);
 
 	return (
 		<div
