@@ -25,6 +25,15 @@
 	--text-2xl: 1.875rem; /* 30px — section heroes */
 	--text-3xl: 2.25rem; /* 36px — display / splash */
 
+	/* --- Readable floor (UX third pass) ---------------------------------------------------
+	 * No phone text below 12px. `--text-floor` is the floor itself, for text only a phone shows
+	 * (the tab bar's labels, the live-session strip). `--text-floor-phone` is 0 on wider screens
+	 * and the floor at phone width, so shared dense meta written as
+	 * `max(<desktop px>, var(--text-floor-phone))` (screen-kit's `metaSize`) keeps its desktop
+	 * density and is lifted to 12px on a phone. */
+	--text-floor: var(--text-xs); /* 12px */
+	--text-floor-phone: 0px;
+
 	/* --- Weights -------------------------------------------------------------------------- */
 	--font-weight-regular: 400;
 	--font-weight-medium: 500;
@@ -60,6 +69,13 @@
 	--prose-leading-comfortable: var(--leading-relaxed); /* 1.7 — the renderer's own default */
 	--prose-leading-wide: 1.75;
 	--prose-leading-full: 1.8;
+}
+
+/* The phone tier's breakpoint (`useViewport.ts`: ≤640px). */
+@media (max-width: 640px) {
+	:root {
+		--text-floor-phone: var(--text-floor);
+	}
 }
 
 /* A prose column. Left-aligned rather than centered so the body stays on the same margin as the

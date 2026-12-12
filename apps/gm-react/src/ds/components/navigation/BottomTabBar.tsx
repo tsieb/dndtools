@@ -88,7 +88,9 @@ export function BottomTabBar({ items = [], active, onSelect, style, ...rest }: B
 							style={{
 								maxWidth: '100%',
 								fontFamily: 'var(--font-sans)',
-								fontSize: 'var(--text-2xs)',
+								// The readable floor, not the 10px micro size: these are a phone's primary nav
+								// labels (UX third pass).
+								fontSize: 'var(--text-floor)',
 								fontWeight: on ? 'var(--font-weight-semibold)' : 'var(--font-weight-medium)',
 								lineHeight: 1.1,
 								overflowWrap: 'anywhere',

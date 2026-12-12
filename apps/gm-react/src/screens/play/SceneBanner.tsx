@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SceneCardView } from '@dndtools/core';
 import { IconButton } from '../../ds';
-import { T } from '../../app/screen-kit';
+import { T, metaSize } from '../../app/screen-kit';
 import { moodTheme } from '../../app/sceneCardMood';
 import { useAssetObjectUrl } from '../../platform/assetUrl';
 import { useViewport } from '../../app/useViewport';
@@ -95,7 +95,7 @@ export function SceneBanner({ card }: { card: SceneCardView | null }) {
 						background: `${theme.accent}22`,
 						border: `1px solid ${theme.accent}`,
 						color: theme.accent,
-						font: `700 10px ${T.sans}`,
+						font: `700 ${metaSize(10)} ${T.sans}`,
 						letterSpacing: '0.1em',
 						textTransform: 'uppercase',
 					}}

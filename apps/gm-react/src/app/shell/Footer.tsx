@@ -25,8 +25,8 @@ export function Footer() {
 	const [screensOpen, setScreensOpen] = useState(false);
 	const owner = routeOwner(location.pathname);
 	const hotIds = new Set(PHONE_TABS.map((s) => s.id));
-	// RC-SES-1.1 — the phone's posture: a 16px accent strip directly above the tab bar carrying the
-	// elapsed time. The phone has no room for a top-bar chip and no right rail, so this strip is the
+	// RC-SES-1.1 — the phone's posture: a 20px accent strip directly above the tab bar carrying the
+	// elapsed time at the 12px readable floor (it was 16px tall with 10px text). The phone has no room for a top-bar chip and no right rail, so this strip is the
 	// one place it can say "the table is live" without costing a destination.
 	const posture = useSessionPosture();
 	return (
@@ -39,14 +39,14 @@ export function Footer() {
 					aria-label={t('shell.sessionLive')}
 					style={{
 						flex: '0 0 auto',
-						height: 16,
+						height: 'var(--space-5)',
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
 						gap: 'var(--space-1-5)',
 						background: T.acc,
 						color: T.accFg,
-						font: `600 10px ${T.sans}`,
+						font: `600 var(--text-floor) ${T.sans}`,
 						letterSpacing: '.04em',
 						paddingLeft: 'var(--safe-area-left, 0px)',
 						paddingRight: 'var(--safe-area-right, 0px)',

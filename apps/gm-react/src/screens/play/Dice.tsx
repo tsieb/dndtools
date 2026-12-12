@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { happenedLive, type DiceRollView, type EvaluatedDiceTerm } from '@dndtools/core';
 import { Badge, DiceResult, Icon, IconButton } from '../../ds';
-import { Seg, T, eb } from '../../app/screen-kit';
+import { Seg, T, eb, metaSize } from '../../app/screen-kit';
 import { useViewport } from '../../app/useViewport';
 import { sgn } from '../../app/character/abilities';
 import { InitiativeCallCard, Panel, PvPage, SectionHead } from './shared';
@@ -198,7 +198,13 @@ export function DiceSection({
 						)}
 						{recent.map((d) => (
 							<div key={d.id}>
-								<div style={{ font: `10.5px ${T.sans}`, color: T.ter, marginBottom: T.space.half }}>
+								<div
+									style={{
+										font: `${metaSize(10.5)} ${T.sans}`,
+										color: T.ter,
+										marginBottom: T.space.half,
+									}}
+								>
 									{d.actorId === viewer ? t('play.dice.you') : actorName(d.actorId)}
 									{!happenedLive(d) ? ` · ${t('session.dice.outsideSession')}` : ''}
 									{d.label ? ` · ${d.label}` : ''}
