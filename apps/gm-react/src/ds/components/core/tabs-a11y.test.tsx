@@ -137,6 +137,9 @@ describe('Tabs that do not fit scroll instead of wrapping', () => {
 		const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
 		expect(list.style.flexWrap).toBe('nowrap');
 		expect(list.style.overflowX).toBe('auto');
+		// A scroll container may otherwise shrink to nothing in a height-bounded column (the scene
+		// editor's phone inspector), leaving the panel below drawn over its tabs.
+		expect(list.style.minHeight).toBe('max-content');
 		for (const tab of tabs()) {
 			expect(tab.style.flex).toBe('0 0 auto');
 			expect(tab.style.whiteSpace).toBe('nowrap');

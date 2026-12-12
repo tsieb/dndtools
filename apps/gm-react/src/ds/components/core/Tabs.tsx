@@ -134,6 +134,10 @@ export function Tabs({ tabs = [], value, onChange, style, idBase, ...rest }: Tab
 				gap: 'var(--space-1)',
 				maxWidth: '100%',
 				minWidth: 0,
+				// A scroll container's automatic minimum size is 0, so in a height-bounded column (the
+				// scene editor's phone inspector) the row would shrink to a sliver and the panel below
+				// would cover its tabs. It may shrink sideways and scroll, never below its own height.
+				minHeight: 'max-content',
 				overflowX: 'auto',
 				overflowY: 'hidden',
 				overscrollBehaviorX: 'contain',
