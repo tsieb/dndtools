@@ -50,7 +50,8 @@ Everything else is listed in the root `package.json`; per-package scripts live i
 - Feature code consumes `PlatformCapabilities` from `src/platform/capabilities.ts` and the typed
   preferences layer in `src/platform/preferences.ts`; it never probes native globals or reads
   `localStorage` directly. Remaining exceptions are allow-listed in
-  `apps/gm-react/platform-access-exceptions.json`.
+  `apps/gm-react/platform-access-exceptions.json`; the boundary lint fails on an entry whose file
+  no longer uses the primitive it waives, so delete the entry when the access goes.
 - Screens dispatch commands through `SceneRuntime.dispatch`; nothing mutates durable state directly.
   Persistence goes only through `src/platform/storage/coreStore.ts` (and the player-private
   `privateStore.ts`).

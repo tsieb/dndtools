@@ -256,6 +256,10 @@ function scanFile(
 	}
 }
 
+function exceptionKey(relFile: string, primitive: string): string {
+	return `${relFile}\u0000${primitive}`;
+}
+
 // Lines that only mention a primitive in a comment or string should not trip the rule.
 // Whole-line comments (JSDoc `*` continuations, `//` line comments, `/* … */` delimiters)
 // carry no code, so a primitive named in prose does not count; we also strip trailing line
@@ -279,14 +283,15 @@ function codeOnly(line: string): string {
 /**
  * PLAT-006 / PLAT-012: scan a GUI/route/platform file for direct platform-primitive access.
  * Access is a violation unless the file is allowlisted for that primitive in the exception
- * manifest. Allowlisted files are still recorded so the regression test can prove each
- * exception is genuinely exercised.
+ * manifest. Every allowlisted access is recorded in `exercised` (as `path` + NUL + primitive)
+ * so {@link collectViolations} can fail on an exception that no longer covers any access.
  */
 function scanPlatformPrimitives(
 	file: string,
 	repoRoot: string,
 	exceptionsByPath: Map<string, Set<string>>,
 	violations: Violation[],
+	exercised: Set<string>,
 ): void {
 	const relFile = path.relative(repoRoot, file).split(path.sep).join('/');
 	const allowed = exceptionsByPath.get(relFile) ?? new Set<string>();
@@ -298,7 +303,10 @@ function scanPlatformPrimitives(
 			rule.pattern.lastIndex = 0;
 			const target = rule.matchRaw ? rawLine : line;
 			if (rule.pattern.test(target)) {
-				if (allowed.has(rule.id)) continue;
+				if (allowed.has(rule.id)) {
+					exercised.add(exceptionKey(relFile, rule.id));
+					continue;
+				}
 				violations.push({
 					file: relFile,
 					line: index + 1,
@@ -432,9 +440,29 @@ export function collectViolations(roots: BoundaryLintRoots): Violation[] {
 		exceptionsByPath.set(exc.path.split(path.sep).join('/'), new Set(exc.primitives));
 	}
 
+	const exercised = new Set<string>();
 	for (const file of walk(path.join(appRoot, 'src'))) {
 		if (isGuiOrRouteFile(file, appRoot)) {
-			scanPlatformPrimitives(file, repoRoot, exceptionsByPath, violations);
+			scanPlatformPrimitives(file, repoRoot, exceptionsByPath, violations, exercised);
+		}
+	}
+
+	// PLAT-012: an exception is a scoped waiver, so one that no longer covers a real access is a
+	// silent hole (the file may start using the primitive again without review). Fail on every
+	// listed primitive that the scan did not see under that path: the file was removed, moved out
+	// of the GUI scope, or stopped using the primitive. Delete or narrow the entry.
+	const manifestRel = path.relative(repoRoot, exceptionsFile).split(path.sep).join('/');
+	const manifestLines = fs.readFileSync(exceptionsFile, 'utf8').split('\n');
+	for (const exc of exceptions) {
+		const excPath = exc.path.split(path.sep).join('/');
+		for (const primitive of exc.primitives) {
+			if (exercised.has(exceptionKey(excPath, primitive))) continue;
+			const idLine = manifestLines.findIndex((line) => line.includes(`"${exc.id}"`));
+			violations.push({
+				file: manifestRel,
+				line: idLine === -1 ? 1 : idLine + 1,
+				message: `Stale platform-access exception "${exc.id}": ${excPath} no longer uses "${primitive}" in GUI/route code (PLAT-012). Remove the primitive from the entry, or the entry itself.`,
+			});
 		}
 	}
 

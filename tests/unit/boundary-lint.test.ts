@@ -161,6 +161,56 @@ describe('PLAT-006 / PLAT-012: GUI/platform primitive access is caught', () => {
 		expect(collectViolations(rootsNoException).length).toBeGreaterThan(0);
 	});
 
+	it('fails on an exception whose file no longer uses the waived primitive (PLAT-012)', () => {
+		const screen = 'apps/gm-react/src/screens/Probe.tsx';
+		const exception = {
+			id: 'probe-crypto',
+			path: screen,
+			primitives: ['crypto'],
+			owner: 'PLAT',
+			rationale: 'Once minted an idempotency key here.',
+			removalCriteria: 'Remove when the key moves to the dispatch seam.',
+		};
+		const roots = makeFixture({ [screen]: 'export const id = makeKey();\n' }, [exception]);
+		const violations = collectViolations(roots);
+		expect(violations).toHaveLength(1);
+		expect(violations[0]!.file).toBe('apps/gm-react/platform-access-exceptions.json');
+		expect(violations[0]!.message).toMatch(/Stale platform-access exception "probe-crypto"/);
+
+		// The same entry is fine while the file still uses the primitive.
+		const rootsInUse = makeFixture({ [screen]: 'export const id = crypto.randomUUID();\n' }, [
+			exception,
+		]);
+		expect(collectViolations(rootsInUse)).toEqual([]);
+	});
+
+	it('fails on each unused primitive of a partly stale exception, and on a missing file', () => {
+		const screen = 'apps/gm-react/src/app/store-probe.tsx';
+		const partly = {
+			id: 'store-probe',
+			path: screen,
+			primitives: ['indexedDB', 'localStorage'],
+			owner: 'PLAT',
+			rationale: 'Storage probe.',
+			removalCriteria: 'Never.',
+		};
+		const gone = {
+			id: 'gone',
+			path: 'apps/gm-react/src/screens/Gone.tsx',
+			primitives: ['crypto'],
+			owner: 'PLAT',
+			rationale: 'File was deleted.',
+			removalCriteria: 'Now.',
+		};
+		const roots = makeFixture({ [screen]: 'const probe = indexedDB;\n' }, [partly, gone]);
+		const messages = collectViolations(roots).map((v) => v.message);
+		expect(messages).toHaveLength(2);
+		expect(messages.some((m) => m.includes('"store-probe"') && m.includes('"localStorage"'))).toBe(
+			true,
+		);
+		expect(messages.some((m) => m.includes('"gone"') && m.includes('"crypto"'))).toBe(true);
+	});
+
 	it('does not flag primitive names that only appear in comments or strings', () => {
 		const roots = makeFixture(
 			{
