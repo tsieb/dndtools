@@ -21,7 +21,7 @@ import { useRuntime } from '../../runtime/RuntimeContext';
  * top bar (desktop ≥1440px) shows each with its label: Host table, Preview as player, Start / End
  * session and Account. Anything narrower (compact desktop, rail, phone) shows ONE labelled Table
  * controls button that opens a sheet listing the same controls as named rows. Help keeps its place
- * above 640px either way. */
+ * in the bar on every tier, the phone included. */
 
 // RC-ENG-15.2 — the four labelled controls, Help and the search field take ~950px. Below 1440px
 // (measured at 1280: a 1016px bar) they squeezed the page title to its first four letters, so the
@@ -222,8 +222,7 @@ export function TopBar({
 						<HostSessionButton />
 						<ViewAsControl />
 						<ProjectionControl />
-						{/* RC-DOC-1.3 — Help's consistent location above 640px. The phone reaches the same
-						    menu from `Footer.tsx`, which desktop and rail never mount. */}
+						{/* RC-DOC-1.3 — Help's consistent location, the same on every tier. */}
 						<HelpTrigger style={{ flex: '0 0 auto' }} />
 						<AccountButton />
 					</>
@@ -260,7 +259,10 @@ export function TopBar({
 								</Button>
 							)}
 						</span>
-						{viewport !== 'phone' && <HelpTrigger style={{ flex: '0 0 auto' }} />}
+						{/* RC-DOC-1.3 / WCAG 3.2.6 — Help in the same top-bar place on every tier. The phone
+						    used to carry it in a row of its own above the tab bar, a permanent ~45px of a
+						    small screen; here it shares the bar the title already pays for. */}
+						<HelpTrigger style={{ flex: '0 0 auto' }} />
 					</>
 				)}
 			</header>
