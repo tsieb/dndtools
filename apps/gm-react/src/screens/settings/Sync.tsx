@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n';
 import { useRuntime } from '../../runtime/RuntimeContext';
 import { useCloudSync } from '../../cloud/CloudSyncContext';
 import { isOnline } from '../../platform/preferences';
+import { billingShowsPlanOffers } from '../../cloud/planOffers';
 import { CloudOfflineNotice, useCloudActions } from '../../cloud/offline';
 import { useEntitlements } from '../../cloud/entitlements';
 import { humanizeEntity } from './shared';
@@ -141,9 +142,11 @@ function CloudSyncPanel({ online, localChanges }: { online: boolean; localChange
 					label={t('settings.sync.cloudRow')}
 					help={t(
 						!cloud.includedInPlan
-							? ent.canChangePlan
-								? 'settings.sync.helpNotInPlan'
-								: 'settings.sync.helpNotInPlanLocked'
+							? !billingShowsPlanOffers()
+								? 'settings.sync.helpNotInPlanNeutral'
+								: ent.canChangePlan
+									? 'settings.sync.helpNotInPlan'
+									: 'settings.sync.helpNotInPlanLocked'
 							: canEnable
 								? 'settings.sync.help'
 								: gate?.custodyAvailable === false

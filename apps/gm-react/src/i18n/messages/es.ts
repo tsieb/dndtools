@@ -1796,6 +1796,7 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'Cancelación programada — las funciones de nube siguen activas hasta el {date}.',
 	'settings.subscription.pastDue':
 		'El último pago falló. Actualiza tu tarjeta desde Gestionar facturación para conservar las funciones de nube.',
+	'settings.subscription.pastDueStatus': 'El último pago de renovación no se completó.',
 	'settings.subscription.endedOn': 'Tu suscripción ha terminado. Estás en el plan gratuito.',
 	'settings.subscription.cloudDeletion':
 		'La copia cifrada de tu bóveda en la nube se eliminará el {date} salvo que vuelvas a suscribirte. Las campañas de tus dispositivos no se ven afectadas.',
@@ -1962,6 +1963,7 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'Incluida en los planes de vista previa Lantern y Beacon. Puedes cambiar de plan de vista previa sin coste.',
 	'settings.sync.helpNotInPlanLocked':
 		'No está incluida en tu plan actual. En esta versión no se pueden cambiar los planes por tu cuenta.',
+	'settings.sync.helpNotInPlanNeutral': 'No está incluida en tu plan actual.',
 	'settings.sync.help':
 		'La copia en la nube está desactivada por defecto. Tu campaña se cifra en este dispositivo antes de subirla, así que el servicio no puede leerla. Los archivos multimedia se quedan aquí. Exporta abajo una clave de recuperación y guárdala bien: necesitas uno de tus dispositivos o ese archivo para abrir la copia en la nube.',
 	'settings.sync.helpNoCustody':
@@ -3828,6 +3830,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'Publicar un wiki de campaña alojado es una función de Beacon. Tus notas visibles para jugadores están listas — prueba Beacon sin coste para publicar.',
 	'community.wiki.beaconLocked':
 		'Publicar un wiki de campaña alojado es una función de Beacon. Tus notas visibles para jugadores están listas, pero los cambios de plan no están disponibles en esta versión.',
+	'community.wiki.beaconNeutral':
+		'Publicar un wiki de campaña alojado es una función de Beacon. Tus notas visibles para jugadores están listas.',
 	'community.wiki.seePlans': 'Ver los planes',
 	'community.wiki.loadFailed': 'No se pudo cargar tu wiki',
 	'community.wiki.loadingStatus': 'Cargando el estado del wiki',
