@@ -4,7 +4,7 @@ import { T } from '../../app/screen-kit';
 import { useI18n } from '../../i18n';
 import type { EntitlementsValue, PlanId, PlanCard } from '../../cloud/entitlements';
 import type { PaidPlanId } from '../../cloud/appApi';
-import { billingWebHost } from '../../cloud/billing';
+import { billingMayNameWebHost, billingWebHost } from '../../cloud/billing';
 
 interface Props {
 	ent: EntitlementsValue;
@@ -165,7 +165,9 @@ export function PlanCards({
 								>
 									{portalMode
 										? t('upgrade.manageBilling')
-										: t('upgrade.manageOnWeb', { host: billingWebHost() })}
+										: billingMayNameWebHost()
+											? t('upgrade.manageOnWeb', { host: billingWebHost() })
+											: t('upgrade.notInThisApp')}
 								</Button>
 							) : pl.cloud ? (
 								<Button
@@ -177,7 +179,9 @@ export function PlanCards({
 								>
 									{checkoutMode
 										? t('upgrade.subscribeTo', { plan: pl.name })
-										: t('upgrade.subscribeOnWeb', { host: billingWebHost() })}
+										: billingMayNameWebHost()
+											? t('upgrade.subscribeOnWeb', { host: billingWebHost() })
+											: t('upgrade.notInThisApp')}
 								</Button>
 							) : (
 								<Button variant="secondary" size="md" disabled icon="check">

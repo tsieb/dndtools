@@ -8,6 +8,7 @@ import { CloudOfflineNotice, useCloudActions } from '../../cloud/offline';
 import {
 	billingConfigured,
 	billingInformsOnly,
+	billingMayNameWebHost,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -191,7 +192,9 @@ export function SettingsSubscription() {
 								marginTop: T.space.oneHalf,
 							}}
 						>
-							{t('settings.subscription.manageOnWeb', { host: billingWebHost() })}
+							{billingMayNameWebHost()
+								? t('settings.subscription.manageOnWeb', { host: billingWebHost() })
+								: t('settings.subscription.manageNotInApp')}
 						</div>
 					)}
 				</Panel>
@@ -312,7 +315,9 @@ export function SettingsSubscription() {
 										>
 											{portalMode
 												? t('settings.subscription.manageBilling')
-												: t('settings.subscription.manageAt', { host: billingWebHost() })}
+												: billingMayNameWebHost()
+													? t('settings.subscription.manageAt', { host: billingWebHost() })
+													: t('upgrade.notInThisApp')}
 										</Button>
 									) : (
 										<Button

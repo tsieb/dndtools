@@ -14,6 +14,7 @@ import { GenerateDialog } from '../../app/widgetBuilder/GenerateDialog';
 import { TrustReviewSheet } from './TrustReviewSheet';
 import { useI18n } from '../../i18n';
 import { hasMarketplaceBackend } from '../community/shared';
+import { isComingSoon } from '../../app/releaseScope';
 import { PluginPackageCard, asksForNothing } from './PluginPackageCard';
 import { ReadOnlyNote } from './shared';
 import { usePackageActions } from './usePackageActions';
@@ -306,10 +307,14 @@ export function ExtPlugins() {
 			</Panel>
 			{/* RC-CLD-4.5 — where the app API exists, the community marketplace is Community › Discover,
 			    so "unavailable" is said only where it is true. */}
-			{!hasMarketplaceBackend() && (
+			{(!hasMarketplaceBackend() || isComingSoon('community')) && (
 				<Panel
 					title={t('extensions.plugins.marketTitle')}
-					action={<Badge status="neutral">{t('extensions.plugins.marketBadge')}</Badge>}
+					action={
+						<Badge status="neutral">
+							{t(isComingSoon('community') ? 'comingSoon.badge' : 'extensions.plugins.marketBadge')}
+						</Badge>
+					}
 				>
 					<div style={{ font: `var(--text-sm)/1.55 ${T.sans}`, color: T.sub }}>
 						{t('extensions.plugins.marketBody')}

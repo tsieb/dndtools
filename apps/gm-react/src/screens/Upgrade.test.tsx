@@ -361,16 +361,18 @@ describe('live billing on the web build', () => {
 });
 
 describe('informs-only surfaces (Android / desktop)', () => {
-	it('names the web host, disables the paid CTAs, and never starts Checkout', async () => {
+	it('on Android names no other place to buy, disables the paid CTAs, and never starts Checkout', async () => {
 		mocks.runtimeKind = 'android';
 		await mount();
 		expect(container.textContent).toContain(
-			'Cloud plans are purchased from the web app at lamplight.click. A subscription on your account works here automatically.',
+			'Cloud plans can’t be bought in this app. A subscription on your account works here automatically.',
 		);
+		// Google Play payments policy: no pointer to a purchase outside the app, not even the host.
+		expect(container.textContent).not.toContain('lamplight.click');
 		expect(container.querySelector('h2')?.textContent).toBe(
 			'Local play stays free. Cloud plans are available.',
 		);
-		const ctas = named('Subscribe at lamplight.click');
+		const ctas = named('Not available in this app');
 		expect(ctas).toHaveLength(2);
 		for (const b of ctas) expect(b.disabled).toBe(true);
 		expect(named('Subscribe to Lantern')).toHaveLength(0);
@@ -384,6 +386,17 @@ describe('informs-only surfaces (Android / desktop)', () => {
 		expect(dialog()).toBeNull();
 		expect(mocks.createCheckoutSession).not.toHaveBeenCalled();
 		expect(assign()).not.toHaveBeenCalled();
+	});
+
+	it('on Electron names the web host on the disabled CTAs', async () => {
+		mocks.runtimeKind = 'electron';
+		await mount();
+		expect(container.textContent).toContain(
+			'Cloud plans are purchased from the web app at lamplight.click. A subscription on your account works here automatically.',
+		);
+		const ctas = named('Subscribe at lamplight.click');
+		expect(ctas).toHaveLength(2);
+		for (const b of ctas) expect(b.disabled).toBe(true);
 	});
 
 	it('keeps a subscribed account on the portal-less path on Electron', async () => {

@@ -37,6 +37,8 @@ import { AppSystemProvider } from './app/SystemContext';
 import { activeSectionId, sectionLabelKey } from './app/nav';
 import { useScreenRouteName } from './screens/screen/useScreens';
 import { TitleFromHeading, useDocumentTitle } from './app/screen-kit';
+import { ComingSoon } from './app/ComingSoon';
+import { isComingSoon } from './app/releaseScope';
 import { useI18n } from './i18n';
 import { ONBOARDED_KEY, REPLAY_EVENT, readStorage } from './app/onboarding/shared';
 import { CommandCenter } from './screens/CommandCenter';
@@ -529,7 +531,10 @@ function ShelledRoutes() {
 					    sheet so cross-links (Story cards, palette hits, note mentions) can target an
 					    entity instead of dumping the user on the list. */}
 					<Route path="/characters/:id?" element={<Characters />} />
-					<Route path="/atlas" element={<Atlas />} />
+					<Route
+						path="/atlas"
+						element={isComingSoon('atlas') ? <ComingSoon area="atlas" /> : <Atlas />}
+					/>
 					<Route path="/campaign" element={<Campaign />} />
 					<Route path="/campaign/calendar" element={<CampaignCalendar />} />
 					<Route path="/campaign/relationships" element={<CampaignRelationships />} />
@@ -540,7 +545,10 @@ function ShelledRoutes() {
 					<Route path="/tools" element={<Tools />} />
 					<Route path="/audio" element={<Audio />} />
 					<Route path="/extensions" element={<Extensions />} />
-					<Route path="/community" element={<Community />} />
+					<Route
+						path="/community"
+						element={isComingSoon('community') ? <ComingSoon area="community" /> : <Community />}
+					/>
 					<Route path="/upgrade" element={<Upgrade />} />
 					<Route path="/player" element={<Player />} />
 					<Route path="/settings" element={<Settings />} />
@@ -610,9 +618,13 @@ function Shell() {
 			<Route
 				path="/wiki"
 				element={
-					<Suspense fallback={<Boot />}>
-						<WikiReader />
-					</Suspense>
+					isComingSoon('publicWiki') ? (
+						<ComingSoon area="publicWiki" standalone />
+					) : (
+						<Suspense fallback={<Boot />}>
+							<WikiReader />
+						</Suspense>
+					)
 				}
 			/>
 			{/* public legal pages: chrome-less like /join — Stripe (account activation, the customer

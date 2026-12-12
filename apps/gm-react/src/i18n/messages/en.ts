@@ -1236,6 +1236,17 @@ export const en = {
 	'shell.groupRecentScenes': 'Recent scenes',
 	// RC-UX-3.5 — the nav badge on a surface a usage signal just revealed (e.g. Graph at 3 links).
 	'shell.navSurfaceNew': 'New',
+	/* Release scope — areas a release build shows behind a Coming soon page (app/releaseScope.ts) */
+	'comingSoon.badge': 'Coming soon',
+	'comingSoon.atlas.title': 'The map builder is coming soon',
+	'comingSoon.atlas.body':
+		'Building and editing maps isn’t ready in this release yet. Everything else for running your table is here.',
+	'comingSoon.community.title': 'Community is coming soon',
+	'comingSoon.community.body':
+		'Sharing and finding modules, scene packages and published wikis isn’t ready in this release yet.',
+	'comingSoon.publicWiki.title': 'Public wikis are coming soon',
+	'comingSoon.publicWiki.body': 'Published campaign wikis aren’t available in this release yet.',
+	'comingSoon.home': 'Back to Lamplight',
 	'shell.live': 'LIVE',
 	'shell.sessionLive': 'Session live',
 	'shell.sessionLiveElapsed': 'Session live · {elapsed}',
@@ -1738,6 +1749,7 @@ export const en = {
 	'settings.subscription.manageBilling': 'Manage billing',
 	'settings.subscription.manageAt': 'Manage at {host}',
 	'settings.subscription.manageOnWeb': 'Manage your subscription from the web app at {host}.',
+	'settings.subscription.manageNotInApp': 'Your subscription can’t be changed from this app.',
 	'settings.subscription.testMode': 'Test mode',
 	'settings.subscription.billingTitleLive': 'Payments and cancellation',
 	'settings.subscription.billingBodyLive':
@@ -5605,6 +5617,10 @@ export const en = {
 	'upgrade.manageBilling': 'Manage billing',
 	'upgrade.subscribeOnWeb': 'Subscribe at {host}',
 	'upgrade.manageOnWeb': 'Manage at {host}',
+	/* Android store build: Google Play allows no pointer to a purchase outside the app */
+	'upgrade.notInThisApp': 'Not available in this app',
+	'upgrade.informsOnlyStore':
+		'Cloud plans can’t be bought in this app. A subscription on your account works here automatically.',
 	'upgrade.informsOnly':
 		'Cloud plans are purchased from the web app at {host}. A subscription on your account works here automatically.',
 	'upgrade.showAnnualLive': 'Show annual pricing',

@@ -36,6 +36,12 @@ interface ImportMetaEnv {
 	// Google Docs vault-source OAuth client id (WS-7). Absent ⇒ the Google Docs source option
 	// is hidden entirely (fail-closed); see docs/runbooks/google-oauth-setup.md.
 	readonly VITE_GOOGLE_CLIENT_ID?: string;
+
+	// Release scope (app/releaseScope.ts). Release builds show a Coming soon page in place of the
+	// unfinished areas; '1' in VITE_SHOW_UNFINISHED turns that off, '1' in VITE_COMING_SOON turns it
+	// on in a dev build.
+	readonly VITE_SHOW_UNFINISHED?: string;
+	readonly VITE_COMING_SOON?: string;
 }
 
 interface ImportMeta {

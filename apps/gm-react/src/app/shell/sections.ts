@@ -6,6 +6,7 @@ import {
 	type FeatureTier,
 } from '@dndtools/core';
 import { screenPath } from '../../screens/screen/screenModel';
+import { isSectionComingSoon } from '../releaseScope';
 import {
 	isNavSectionVisible,
 	LIBRARY,
@@ -69,11 +70,16 @@ export function isSectionShown(id: string, state: CoreStateSlice, tier: FeatureT
 }
 
 /** Phone (IA-1): Screens, Characters and Maps as tabs, then More, which lists the other three
- * primary sections. Screens opens its chooser, so every run screen and pin is one more tap away. */
-export const PHONE_TABS: NavSection[] = PRIMARY.slice(0, 3);
+ * primary sections. Screens opens its chooser, so every run screen and pin is one more tap away.
+ * A release build never spends a tab on a coming-soon section (`releaseScope.ts`): the next released
+ * section takes its tab and the coming-soon one moves to More. */
+export const PHONE_TABS: NavSection[] = PRIMARY.filter((s) => !isSectionComingSoon(s.id)).slice(
+	0,
+	3,
+);
 
 /** The primary sections the phone More sheet lists, in order. */
-export const MORE_SECTIONS: NavSection[] = PRIMARY.slice(3);
+export const MORE_SECTIONS: NavSection[] = PRIMARY.filter((s) => !PHONE_TABS.includes(s));
 
 /** A section's local pages that this tier shows (the page you're on always stays listed). */
 export function localEntriesFor(

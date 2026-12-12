@@ -237,19 +237,28 @@ describe('live billing with a renewing subscription', () => {
 		expect(named('Manage billing')[0].disabled).toBe(false);
 	});
 
-	it('on Android points at the web app instead of offering the portal', async () => {
+	it('on Android neither offers the portal nor names the web app (Play payments policy)', async () => {
 		mocks.runtimeKind = 'android';
 		await mount(lanternSubscriber());
 		expect(phaseLine()).toBe(`Renews on ${periodEndText}.`);
-		expect(container.textContent).toContain(
-			'Manage your subscription from the web app at lamplight.click.',
-		);
+		expect(container.textContent).toContain('Your subscription can’t be changed from this app.');
+		expect(container.textContent).not.toContain('lamplight.click');
 		// The Billing panel carries no portal action, and nothing on the screen can open one.
 		const enabledManage = named('Manage billing').filter((b) => !b.disabled);
 		expect(enabledManage).toHaveLength(0);
 		for (const b of named('Manage billing')) await click(b);
 		expect(mocks.createPortalSession).not.toHaveBeenCalled();
 		expect(assign()).not.toHaveBeenCalled();
+	});
+});
+
+describe('desktop (informs only, may name the web app)', () => {
+	it('on Electron still points at the web app', async () => {
+		mocks.runtimeKind = 'electron';
+		await mount(lanternSubscriber());
+		expect(container.textContent).toContain(
+			'Manage your subscription from the web app at lamplight.click.',
+		);
 	});
 });
 

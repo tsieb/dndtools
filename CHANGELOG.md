@@ -6,6 +6,13 @@ v1 document-editor have been removed; that application's last state is preserved
 
 ## [Unreleased]
 
+### For players and GMs
+
+- Maps, Community and public wikis show a Coming soon page in this release while they are being
+  finished.
+- The Android app no longer names another place to buy a cloud plan. A plan on your account still
+  works there.
+
 ## [0.4.7] - 2026-10-26
 
 ### For players and GMs

@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, Icon } from '../ds';
+import { Badge, Button, Icon } from '../ds';
 import { useI18n } from '../i18n';
 import { useRuntime } from '../runtime/RuntimeContext';
 import { sectionLabelKey, sectionSubtitleKey, TOOLS } from '../app/nav';
 import { Page, Panel, T } from '../app/screen-kit';
+import { isSectionComingSoon } from '../app/releaseScope';
 import { isSectionShown } from '../app/shell/sections';
 import { useSettingsTier } from './settings/Experience';
 
@@ -45,6 +46,9 @@ export function Tools() {
 									<span style={{ display: 'inline-flex', alignItems: 'center', gap: T.space.two }}>
 										<Icon name={s.icon} size="sm" color={T.acc} />
 										{t(sectionLabelKey(s.id))}
+										{isSectionComingSoon(s.id) && (
+											<Badge status="neutral">{t('comingSoon.badge')}</Badge>
+										)}
 									</span>
 								}
 								style={{ flex: 1 }}

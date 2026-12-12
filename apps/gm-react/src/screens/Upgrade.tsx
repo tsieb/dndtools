@@ -14,6 +14,7 @@ import { useEntitlements, type PlanCard, type PlanId } from '../cloud/entitlemen
 import {
 	billingConfigured,
 	billingInformsOnly,
+	billingMayNameWebHost,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -287,7 +288,9 @@ export function Upgrade() {
 					}}
 				>
 					<Icon name="info" size={14} color={T.acc} />
-					{t('upgrade.informsOnly', { host: billingWebHost() })}
+					{billingMayNameWebHost()
+						? t('upgrade.informsOnly', { host: billingWebHost() })
+						: t('upgrade.informsOnlyStore')}
 				</div>
 			)}
 

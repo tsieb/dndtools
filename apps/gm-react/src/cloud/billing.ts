@@ -49,6 +49,16 @@ export function billingInformsOnly(view: BillingView): boolean {
 	return billingConfigured(view) && view.billing!.checkoutAvailable && !isBillingSurface();
 }
 
+/**
+ * Whether this surface may name the web app as the place to buy. The Android build ships through
+ * Google Play, whose payments policy forbids pointing users to a purchase outside Play (outside the
+ * markets with an external-offers program), so it says only that plans can't be bought in the app.
+ * The desktop build keeps naming the host.
+ */
+export function billingMayNameWebHost(): boolean {
+	return platformCapabilities.runtimeKind !== 'android';
+}
+
 /** Where a non-web surface tells the user to subscribe (hostname only; never a link). */
 export function billingWebHost(): string {
 	try {

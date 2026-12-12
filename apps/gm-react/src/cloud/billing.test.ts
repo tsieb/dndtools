@@ -31,6 +31,7 @@ vi.mock('./appApi', () => ({
 import {
 	assertStripeHostedUrl,
 	billingInformsOnly,
+	billingMayNameWebHost,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -174,5 +175,19 @@ describe('subscription phase', () => {
 		).toBe('ending');
 		expect(subscriptionPhase(status({ status: 'past_due', active: true }))).toBe('past-due');
 		expect(subscriptionPhase(status({ status: 'canceled', active: false }))).toBe('ended');
+	});
+});
+
+describe('billingMayNameWebHost (Google Play payments policy)', () => {
+	afterEach(() => {
+		mocks.runtimeKind = 'web';
+	});
+	it('lets web and desktop name the web app, but never the Android store build', () => {
+		for (const kind of ['web', 'electron', 'ios']) {
+			mocks.runtimeKind = kind;
+			expect(billingMayNameWebHost()).toBe(true);
+		}
+		mocks.runtimeKind = 'android';
+		expect(billingMayNameWebHost()).toBe(false);
 	});
 });
