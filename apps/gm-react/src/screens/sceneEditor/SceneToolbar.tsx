@@ -216,6 +216,8 @@ export function SceneToolbar({
 	return (
 		<div
 			data-testid="scene-editor-toolbar"
+			// FRICTIONLESS M2 — every control here reaches 44px under a coarse pointer.
+			data-touch-targets=""
 			style={{
 				display: posture.hideChrome ? 'none' : 'flex',
 				flexDirection: 'column',
@@ -357,6 +359,8 @@ export function ScreenToolbar({
 	return (
 		<Toolbar
 			data-testid="screen-toolbar"
+			// FRICTIONLESS M2 — every control here reaches 44px under a coarse pointer.
+			data-touch-targets=""
 			ariaLabel={screen.title}
 			style={{
 				display: chromeHidden ? 'none' : 'flex',

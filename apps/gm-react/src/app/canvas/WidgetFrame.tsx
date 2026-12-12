@@ -435,6 +435,9 @@ export function WidgetFrame({
 							aria-label={t('boardCanvas.tile.resize', { title: w.title })}
 							title={t('boardCanvas.tile.resizeHelp')}
 							aria-description={t('boardCanvas.tile.resizeHelp')}
+							// 24px for a mouse, 44px under a coarse pointer; `scale(1/scale)` keeps either
+							// size true on screen at any zoom.
+							data-touch-targets=""
 							onClick={(e) => {
 								e.stopPropagation();
 								if (e.detail === 0) onCycleSize?.();
