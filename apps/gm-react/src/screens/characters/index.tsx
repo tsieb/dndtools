@@ -139,6 +139,15 @@ export function Characters() {
 
 	const list = data.entries.filter((entry) => matchesRosterFilter(entry, { kind, owner, tag }));
 	const filtered = kind !== 'all' || owner !== OWNER_ANY || tag !== TAG_ANY;
+	// A roster tab with nobody on it while the owner and tag filters are off: an empty kind, not a
+	// filter miss.
+	const emptyKind =
+		data.characters.length > 0 &&
+		owner === OWNER_ANY &&
+		tag === TAG_ANY &&
+		(kind === 'pc' || kind === 'npc' || kind === 'monster')
+			? (kind as 'pc' | 'npc' | 'monster')
+			: null;
 	const tabStopId = list.some((entry) => entry.view.id === activeId)
 		? activeId
 		: (list[0]?.view.id ?? null);
@@ -331,7 +340,32 @@ export function Characters() {
 
 			<div {...tabPanelProps('characters', kind)}>
 				<h2 style={srOnly}>{t('characters.rosterHeading')}</h2>
-				{list.length === 0 ? (
+				{list.length === 0 && emptyKind ? (
+					// UX third pass — a new GM who taps Bestiary before adding a monster was told "No one
+					// matches this filter" and offered "Clear filters", which reads as a mistake. An empty
+					// tab says what is missing, and the GM gets the step that fills it.
+					<EmptyState
+						icon="characters-person"
+						illustration="characters-empty"
+						title={t(`characters.emptyKind.${emptyKind}`)}
+						description={t('characters.emptyKindBody')}
+						action={
+							data.isDm ? (
+								<Button
+									variant="secondary"
+									size="sm"
+									icon="new-character"
+									onClick={() => {
+										setInitialKind(emptyKind);
+										setCreating(true);
+									}}
+								>
+									{t(`characters.newOfKind.${emptyKind}`)}
+								</Button>
+							) : undefined
+						}
+					/>
+				) : list.length === 0 ? (
 					<EmptyState
 						icon="characters-person"
 						illustration={data.characters.length === 0 ? 'characters-empty' : 'search-none'}
