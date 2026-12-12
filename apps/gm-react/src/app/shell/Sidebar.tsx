@@ -25,6 +25,7 @@ import {
 	type NavSection,
 } from '../nav';
 import { T } from '../screen-kit';
+import { isSectionComingSoon } from '../releaseScope';
 import { localEntriesFor, sectionPath } from './sections';
 import { PinnedScreenRows, SideGroup, SideRow } from './rows';
 import { useSessionPosture } from './session-posture';
@@ -314,7 +315,19 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
 						}}
 					>
 						{PRIMARY.map((s) =>
-							row(s, owner === s.id, liveBadge(s), false, subCurrent ? 'true' : 'page'),
+							row(
+								s,
+								owner === s.id,
+								// A release build marks a coming-soon section (releaseScope.ts) instead of
+								// hiding it, so the DM sees what is on the way.
+								isSectionComingSoon(s.id) ? (
+									<Badge status="neutral">{t('comingSoon.badge')}</Badge>
+								) : (
+									liveBadge(s)
+								),
+								false,
+								subCurrent ? 'true' : 'page',
+							),
 						)}
 					</div>
 				</nav>

@@ -1273,6 +1273,17 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'shell.groupMore': 'Más · audio, grafo y extensiones',
 	'shell.groupRecentScenes': 'Escenas recientes',
 	'shell.navSurfaceNew': 'Nuevo',
+	'comingSoon.badge': 'Próximamente',
+	'comingSoon.atlas.title': 'El editor de mapas llegará pronto',
+	'comingSoon.atlas.body':
+		'Crear y editar mapas aún no está listo en esta versión. Todo lo demás para dirigir tu mesa ya está aquí.',
+	'comingSoon.community.title': 'Comunidad llegará pronto',
+	'comingSoon.community.body':
+		'Compartir y encontrar módulos, paquetes de escenas y wikis publicadas aún no está listo en esta versión.',
+	'comingSoon.publicWiki.title': 'Las wikis públicas llegarán pronto',
+	'comingSoon.publicWiki.body':
+		'Las wikis de campaña publicadas aún no están disponibles en esta versión.',
+	'comingSoon.home': 'Volver a Lamplight',
 	'shell.live': 'EN VIVO',
 	'shell.sessionLive': 'Sesión en vivo',
 	'shell.sessionLiveElapsed': 'Sesión en vivo · {elapsed}',
@@ -1782,6 +1793,7 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'settings.subscription.manageBilling': 'Gestionar facturación',
 	'settings.subscription.manageAt': 'Gestionar en {host}',
 	'settings.subscription.manageOnWeb': 'Gestiona tu suscripción desde la aplicación web en {host}.',
+	'settings.subscription.manageNotInApp': 'Tu suscripción no se puede cambiar desde esta app.',
 	'settings.subscription.testMode': 'Modo de prueba',
 	'settings.subscription.billingTitleLive': 'Pagos y cancelación',
 	'settings.subscription.billingBodyLive':
@@ -5653,6 +5665,9 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'upgrade.manageBilling': 'Gestionar facturación',
 	'upgrade.subscribeOnWeb': 'Suscríbete en {host}',
 	'upgrade.manageOnWeb': 'Gestionar en {host}',
+	'upgrade.notInThisApp': 'No disponible en esta app',
+	'upgrade.informsOnlyStore':
+		'Los planes en la nube no se pueden comprar en esta app. Una suscripción en tu cuenta funciona aquí automáticamente.',
 	'upgrade.informsOnly':
 		'Los planes de nube se contratan desde la aplicación web en {host}. Una suscripción en tu cuenta funciona aquí automáticamente.',
 	'upgrade.showAnnualLive': 'Mostrar precios anuales',

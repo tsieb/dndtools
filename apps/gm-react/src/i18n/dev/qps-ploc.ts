@@ -1301,6 +1301,17 @@ export default {
 	'shell.groupMore': '[Ḿóŕé · áúďíó, ğŕáƥĥ & éẋţéñšíóñš~~~~ ~~~~ ~~~]',
 	'shell.groupRecentScenes': '[Ŕéçéñţ šçéñéš~~~~ ~]',
 	'shell.navSurfaceNew': '[Ñéŵ~~]',
+	'comingSoon.badge': '[Çóḿíñğ šóóñ~~~~ ]',
+	'comingSoon.atlas.title': '[Ţĥé ḿáƥ ƀúíľďéŕ íš çóḿíñğ šóóñ~~~~ ~~~~ ~~]',
+	'comingSoon.atlas.body':
+		'[Ɓúíľďíñğ áñď éďíţíñğ ḿáƥš íšñ’ţ ŕéáďý íñ ţĥíš ŕéľéášé ýéţ. Éṽéŕýţĥíñğ éľšé ƒóŕ ŕúññíñğ ýóúŕ ţáƀľé íš ĥéŕé.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]',
+	'comingSoon.community.title': '[Çóḿḿúñíţý íš çóḿíñğ šóóñ~~~~ ~~~~ ]',
+	'comingSoon.community.body':
+		'[Šĥáŕíñğ áñď ƒíñďíñğ ḿóďúľéš, šçéñé ƥáçķáğéš áñď ƥúƀľíšĥéď ŵíķíš íšñ’ţ ŕéáďý íñ ţĥíš ŕéľéášé ýéţ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~]',
+	'comingSoon.publicWiki.title': '[Ƥúƀľíç ŵíķíš áŕé çóḿíñğ šóóñ~~~~ ~~~~ ~~]',
+	'comingSoon.publicWiki.body':
+		'[Ƥúƀľíšĥéď çáḿƥáíğñ ŵíķíš áŕéñ’ţ áṽáíľáƀľé íñ ţĥíš ŕéľéášé ýéţ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ]',
+	'comingSoon.home': '[Ɓáçķ ţó Ľáḿƥľíğĥţ~~~~ ~~]',
 	'shell.live': '[ĽÍṼÉ~~]',
 	'shell.sessionLive': '[Šéššíóñ ľíṽé~~~~ ]',
 	'shell.sessionLiveElapsed': '[Šéššíóñ ľíṽé · ~~~~ ~{elapsed}]',
@@ -1817,6 +1828,8 @@ export default {
 	'settings.subscription.manageAt': '[Ḿáñáğé áţ ~~~~{host}]',
 	'settings.subscription.manageOnWeb':
 		'[Ḿáñáğé ýóúŕ šúƀšçŕíƥţíóñ ƒŕóḿ ţĥé ŵéƀ áƥƥ áţ ~~~~ ~~~~ ~~~~ ~~~{host}.~]',
+	'settings.subscription.manageNotInApp':
+		'[Ýóúŕ šúƀšçŕíƥţíóñ çáñ’ţ ƀé çĥáñğéď ƒŕóḿ ţĥíš áƥƥ.~~~~ ~~~~ ~~~~ ~~~~ ]',
 	'settings.subscription.testMode': '[Ţéšţ ḿóďé~~~~]',
 	'settings.subscription.billingTitleLive': '[Ƥáýḿéñţš áñď çáñçéľľáţíóñ~~~~ ~~~~ ]',
 	'settings.subscription.billingBodyLive':
@@ -5825,6 +5838,9 @@ export default {
 	'upgrade.manageBilling': '[Ḿáñáğé ƀíľľíñğ~~~~ ~]',
 	'upgrade.subscribeOnWeb': '[Šúƀšçŕíƀé áţ ~~~~ ~{host}]',
 	'upgrade.manageOnWeb': '[Ḿáñáğé áţ ~~~~{host}]',
+	'upgrade.notInThisApp': '[Ñóţ áṽáíľáƀľé íñ ţĥíš áƥƥ~~~~ ~~~~ ]',
+	'upgrade.informsOnlyStore':
+		'[Çľóúď ƥľáñš çáñ’ţ ƀé ƀóúğĥţ íñ ţĥíš áƥƥ. Á šúƀšçŕíƥţíóñ óñ ýóúŕ áççóúñţ ŵóŕķš ĥéŕé áúţóḿáţíçáľľý.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~]',
 	'upgrade.informsOnly':
 		'[Çľóúď ƥľáñš áŕé ƥúŕçĥášéď ƒŕóḿ ţĥé ŵéƀ áƥƥ áţ ~~~~ ~~~~ ~~~~ ~~~~{host}. Á šúƀšçŕíƥţíóñ óñ ýóúŕ áççóúñţ ŵóŕķš ĥéŕé áúţóḿáţíçáľľý.~~~~ ~~~~ ~~~~ ~~~~ ~~~~]',
 	'upgrade.showAnnualLive': '[Šĥóŵ áññúáľ ƥŕíçíñğ~~~~ ~~~]',

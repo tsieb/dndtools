@@ -39,6 +39,7 @@ import {
 	type PaletteCommand as PaletteRow,
 } from './shortcuts/palettePresentation';
 import { paletteActions } from './shortcuts/paletteActions';
+import { isComingSoon } from './releaseScope';
 import { KIND_ICON, KIND_LABEL, KIND_PLURAL_LABEL } from '../screens/graph/presentation';
 /** The remembered row ids, newest first. Device-scoped UI history, never vault state. */
 function readRecentIds(): string[] {
@@ -229,9 +230,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 					create: true,
 				},
 			),
-			create('new:map', 'palette.new.map', 'palette.new.mapKeywords', 'new-map', '/atlas', {
-				create: true,
-			}),
+			// A release build has no map builder yet (releaseScope.ts), so it offers no "new map".
+			...(isComingSoon('atlas')
+				? []
+				: [
+						create('new:map', 'palette.new.map', 'palette.new.mapKeywords', 'new-map', '/atlas', {
+							create: true,
+						}),
+					]),
 			create(
 				'new:faction',
 				'palette.new.faction',
