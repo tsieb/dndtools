@@ -144,3 +144,20 @@ describe('AiAssistantPanel cancel', () => {
 		expect(container.textContent).toContain('Prep the fen encounter.');
 	});
 });
+
+describe('AiAssistantPanel report', () => {
+	it('puts a Report action under each assistant response, and none under the DM’s own ask', async () => {
+		mocks.sendAiChat.mockImplementationOnce(
+			async () =>
+				({ text: 'Prep the fen encounter.', toolCalls: [], stopReason: 'end' }) satisfies AiReply,
+		);
+		await ask('What should I prep?');
+		const reports = [...container.querySelectorAll('button')].filter(
+			(b) => b.textContent?.trim() === 'Report this response',
+		);
+		expect(reports).toHaveLength(1);
+		// The action sits with the response it reports.
+		expect(reports[0]?.parentElement?.textContent).toContain('Prep the fen encounter.');
+		expect(reports[0]?.parentElement?.textContent).not.toContain('What should I prep?');
+	});
+});

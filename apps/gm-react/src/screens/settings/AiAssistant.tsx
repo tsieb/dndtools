@@ -17,6 +17,7 @@ import {
 	type AssistantEvent,
 	type AssistantRunStatus,
 } from '../../ai/mcpBridge';
+import { ReportAiResponse } from './AiReport';
 /* ---- The assistant itself (ADR-025 — one ask at a time, run as a registered agent) --------------- */
 /** The offered tool surface, projected once from the Core's declared registry (pure). */
 const AI_TOOL_SPECS = buildAiToolSpecs();
@@ -326,17 +327,27 @@ export function AiAssistantPanel({ canWrite }: { canWrite: boolean }) {
 											style={{
 												alignSelf: 'flex-start',
 												maxWidth: '85%',
-												padding: `${T.space.two} ${T.space.three}`,
-												borderRadius: T.radius.md,
-												background: T.alt,
-												border: `1px solid ${T.bd}`,
-												font: `var(--text-sm)/1.55 ${T.sans}`,
-												color: T.ink,
-												whiteSpace: 'pre-wrap',
+												display: 'flex',
+												flexDirection: 'column',
+												gap: T.space.half,
 											}}
 										>
-											<span style={srOnly}>{t('settings.assistant.assistantSaid')} </span>
-											{item.text}
+											<div
+												style={{
+													padding: `${T.space.two} ${T.space.three}`,
+													borderRadius: T.radius.md,
+													background: T.alt,
+													border: `1px solid ${T.bd}`,
+													font: `var(--text-sm)/1.55 ${T.sans}`,
+													color: T.ink,
+													whiteSpace: 'pre-wrap',
+												}}
+											>
+												<span style={srOnly}>{t('settings.assistant.assistantSaid')} </span>
+												{item.text}
+											</div>
+											{/* Google Play's AI-content policy: every response can be reported. */}
+											<ReportAiResponse text={item.text} />
 										</div>
 									);
 								}
