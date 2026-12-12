@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	createInvite: vi.fn(),
 	listInvites: vi.fn(),
+	runtimeKind: 'web' as string,
+	canChangePlan: false,
 }));
 
 vi.mock('../../cloud/appApi', async (importOriginal) => {
@@ -17,7 +19,20 @@ vi.mock('../../cloud/appApi', async (importOriginal) => {
 });
 vi.mock('../../cloud/entitlements', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../cloud/entitlements')>();
-	return { ...actual, useEntitlements: () => ({ plan: 'hearth', canChangePlan: false }) };
+	return {
+		...actual,
+		useEntitlements: () => ({ plan: 'hearth', canChangePlan: mocks.canChangePlan }),
+	};
+});
+vi.mock('../../platform/capabilities', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../platform/capabilities')>();
+	const platformCapabilities = {
+		...actual.platformCapabilities,
+		get runtimeKind() {
+			return mocks.runtimeKind as typeof actual.platformCapabilities.runtimeKind;
+		},
+	};
+	return { ...actual, platformCapabilities };
 });
 vi.mock('../../platform/publicAppUrl', () => ({
 	publicAppBaseUrl: () => 'https://lamplight.click/',
@@ -100,6 +115,8 @@ afterEach(() => {
 	act(() => root.unmount());
 	container.remove();
 	Toaster.clear();
+	mocks.runtimeKind = 'web';
+	mocks.canChangePlan = false;
 });
 
 describe('Create invite reads the campaign name', () => {
@@ -144,5 +161,34 @@ describe('Create invite reads the campaign name', () => {
 		await click(createButton());
 		expect(onNameCampaign).toHaveBeenCalledWith('Lantern Coast');
 		expect(mocks.createInvite).not.toHaveBeenCalled();
+	});
+});
+
+describe('a Co-GM invite on a plan with no Co-GM seats', () => {
+	async function inviteCoDm(): Promise<string> {
+		await mount('Lantern Coast');
+		const coDm = [...document.body.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
+			radio.textContent?.includes('no seats'),
+		)!;
+		await click(coDm);
+		await click(createButton());
+		expect(mocks.createInvite).not.toHaveBeenCalled();
+		return document.body.textContent ?? '';
+	}
+
+	it('offers the no-charge preview on the web when the plan can change', async () => {
+		mocks.canChangePlan = true;
+		expect(await inviteCoDm()).toContain(
+			'Try the Lantern or Beacon preview to invite a Co-DM at no charge.',
+		);
+	});
+
+	it('on Android says only that the plan has no seats (Google Play: no preview prompt)', async () => {
+		mocks.runtimeKind = 'android';
+		mocks.canChangePlan = true;
+		const text = await inviteCoDm();
+		expect(text).toContain('Your plan has no Co-DM seats.');
+		expect(text).not.toContain('preview');
+		expect(text).not.toContain('no charge');
 	});
 });

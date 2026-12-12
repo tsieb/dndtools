@@ -13,6 +13,7 @@ import { isPlaceholderActorName, useRuntime } from '../../runtime/RuntimeContext
 import { useAuth } from '../../cloud/AuthContext';
 import { isAccountApiConfigured } from '../../cloud/config';
 import { coDmSeatsForPlan, useEntitlements } from '../../cloud/entitlements';
+import { billingShowsPlanOffers } from '../../cloud/planOffers';
 import { useCloudActions } from '../../cloud/offline';
 import { errMsg } from './shared';
 import { InvitesPanel } from './PlayerInvites';
@@ -202,12 +203,14 @@ export function SettingsPlayers() {
 						</>
 					) : (
 						<>
-							{t('settings.players.noCoDmSeats')}{' '}
-							{t(
-								ent.canChangePlan
-									? 'settings.players.tryPlanPreview'
-									: 'settings.players.planChangesUnavailable',
-							)}
+							{t('settings.players.noCoDmSeats')}
+							{/* Android (Google Play) states the plan alone: no preview or plan prompt. */}
+							{billingShowsPlanOffers() &&
+								` ${t(
+									ent.canChangePlan
+										? 'settings.players.tryPlanPreview'
+										: 'settings.players.planChangesUnavailable',
+								)}`}
 						</>
 					)}
 				</div>

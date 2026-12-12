@@ -1,6 +1,7 @@
 import { LoadingRegion, Panel, T, eb, radioGroupKeyDown } from '../../app/screen-kit';
 import { CloudOfflineNotice, useCloudActions } from '../../cloud/offline';
 import { isAccountApiConfigured } from '../../cloud/config';
+import { billingShowsPlanOffers } from '../../cloud/planOffers';
 import { Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, Skeleton, Stat } from '../../ds';
 import { useI18n } from '../../i18n';
 import { WIKI_ACCESS_MODES, kb, wikiPublicUrl } from './shared';
@@ -41,6 +42,8 @@ export function CommWiki() {
 		unpublish,
 		copyLink,
 	} = useWikiModel();
+	// Android (Google Play) sells nothing: it states the plan and offers no preview or plan prompt.
+	const offers = billingShowsPlanOffers();
 	// Publish, republish and unpublish all hit app-api. `Copy link` is excluded on purpose: the URL
 	// is already in hand and copying it works fine with no network.
 	const cloudActions = useCloudActions('cloud.offline.wiki');
@@ -103,20 +106,24 @@ export function CommWiki() {
 					{t(
 						planLoading
 							? 'community.wiki.checkingPlan'
-							: canChangePlan
-								? 'community.wiki.beaconTryable'
-								: 'community.wiki.beaconLocked',
+							: !offers
+								? 'community.wiki.beaconNeutral'
+								: canChangePlan
+									? 'community.wiki.beaconTryable'
+									: 'community.wiki.beaconLocked',
 					)}
 				</div>
-				<Button
-					variant="primary"
-					size="md"
-					icon="sparkle"
-					disabled={planLoading}
-					onClick={() => navigate('/upgrade')}
-				>
-					{t('community.wiki.seePlans')}
-				</Button>
+				{offers && (
+					<Button
+						variant="primary"
+						size="md"
+						icon="sparkle"
+						disabled={planLoading}
+						onClick={() => navigate('/upgrade')}
+					>
+						{t('community.wiki.seePlans')}
+					</Button>
+				)}
 				<EligibilityStat eligible={eligible} total={notes.length} />
 				<Checkbox
 					label={t('community.wiki.includeRecaps')}
@@ -255,12 +262,13 @@ export function CommWiki() {
 							color: T.sub,
 						}}
 					>
-						{t('community.wiki.remainsLive')}{' '}
-						{t(
-							canChangePlan
-								? 'community.wiki.remainsLiveTryable'
-								: 'community.wiki.remainsLiveLocked',
-						)}
+						{t('community.wiki.remainsLive')}
+						{offers &&
+							` ${t(
+								canChangePlan
+									? 'community.wiki.remainsLiveTryable'
+									: 'community.wiki.remainsLiveLocked',
+							)}`}
 					</div>
 				)}
 				<CloudOfflineNotice />
@@ -276,11 +284,11 @@ export function CommWiki() {
 						>
 							{busy ? t('community.discover.working') : t('community.wiki.republish')}
 						</Button>
-					) : (
+					) : offers ? (
 						<Button variant="primary" size="md" icon="sparkle" onClick={() => navigate('/upgrade')}>
 							{t(canChangePlan ? 'community.wiki.tryBeacon' : 'community.wiki.viewPlan')}
 						</Button>
-					)}
+					) : null}
 					<Button
 						variant="ghost"
 						size="md"

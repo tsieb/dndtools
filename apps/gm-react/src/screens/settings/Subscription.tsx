@@ -111,7 +111,9 @@ export function SettingsSubscription() {
 			: phase === 'ending'
 				? t('settings.subscription.endsOn', { date: periodEnd })
 				: phase === 'past-due'
-					? t('settings.subscription.pastDue')
+					? // "Update your card from Manage billing" only where that button is: Android (Google
+						// Play) and the informs-only desktop have no portal, so they state the status alone.
+						t(portalMode ? 'settings.subscription.pastDue' : 'settings.subscription.pastDueStatus')
 					: phase === 'ended'
 						? t('settings.subscription.endedOn')
 						: t('settings.subscription.noSubscription');
