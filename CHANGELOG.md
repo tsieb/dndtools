@@ -8,38 +8,52 @@ v1 document-editor have been removed; that application's last state is preserved
 
 ### For players and GMs
 
-- Maps, Community and public wikis show a Coming soon page in this release while they are being
-  finished.
-- While Maps and Community are coming soon, the getting-started guide, the Create shortcuts, the
-  import list and search no longer send you there, and the phone's More menu marks Maps as coming
-  soon.
-- While Maps are coming soon, Notes search no longer lists map places, the Graph says a map or
-  place can't be opened yet instead of offering "Open in Maps", map tiles drop "Open in editor"
-  and "Open map", the command palette no longer offers coming-soon sections, and the live
-  session's stage panel no longer says to create a map in Maps.
+- Maps (the map builder), Community and public wikis show a Coming soon page in this release while
+  they are being finished. The sidebar, Tools and the tablet rail mark them Coming soon, the phone's
+  tabs leave them out and its More menu marks Maps as coming soon, and the Extensions marketplace
+  says Coming soon.
+- While Maps and Community are coming soon, the rest of the app no longer sends you there: the
+  getting-started guide (its map step now reads Add a note), the Create shortcuts, the import list,
+  search and Notes search (no map places), the command palette (no New map, and Go to leaves out
+  coming-soon sections), map tiles (no Open in editor or Open map) and the live session's stage
+  panel (it no longer says to create a map in Maps). The Command Center's Library card reads Coming
+  soon for maps instead of a count, and the Graph says a map or place can't be opened yet instead
+  of offering Open in Maps.
+- Plan cards, checkout, the plan comparison and Settings › Subscription mark the map builder and
+  fog of war, community modules and public wiki publishing as Coming soon instead of listing them as
+  included, and Beacon's tagline says publishing is coming soon. Settings › Subscription also
+  shows the plan cards in your language instead of English.
 - On a phone, the Session screen has a "Jump to" row that stays at the top while you scroll. It
   takes you straight to Combat, Dice, Tables, Handouts or Party instead of scrolling past every
   panel. Tablets and desktops are unchanged.
+- Each assistant response in Settings › AI & tools has a Report button for offensive or harmful
+  output. It shows the whole email draft to our support address with the response quoted in it,
+  then opens that draft in your mail app (or copies it, on desktop). The report is also saved on
+  this device. Nothing is sent until you send the email yourself.
 - The first setup screen now explains storage plainly: your campaign is saved on this device, a new
   campaign uses Cloud-Enhanced by default, what Cloud-Enhanced agrees to, and that in this edition
   our server can't read your campaign because cloud backup is end-to-end encrypted on your device.
+- The player view with no player character now offers a next step: the GM gets a New player
+  character button, and a player is told that their GM gives them a character.
+- In the player companion, a shared faction or quest handout is labelled Faction or Quest, as it is
+  everywhere else, instead of Story entry.
+- On a phone, screen readers now treat the "Session live" strip above the tab bar as its own named
+  region, so moving by region no longer skips it.
+- The Command Center now says "screen" like the rest of the app: its section is Screens, and its
+  buttons read New screen, Open screen and Enter screen.
+- The Android app can sign in, back up to the cloud and play online with a cloud plan.
+- The desktop app can now reach cloud backup and the other cloud features after you sign in;
+  Lamplight's servers had been turning its requests away.
+- The Android app no longer shows cloud plans or prices, or names another place to buy one.
+  Settings › Subscription shows your plan and its status, and a plan on your account still works
+  there.
 - On Android, a failed renewal now just says the last renewal payment didn't go through (there is
   no Manage billing button there to point to), and the app no longer suggests trying a plan
   preview for Co-GM seats, cloud backup or wiki publishing. Desktop, which also has no billing
   button, gets the same plain status line.
-- Each assistant response in Settings > AI & tools has a Report button for offensive or harmful
-  output. It shows the whole email draft to our support address with the response quoted in it,
-  then opens that draft in your mail app (or copies it, on desktop). The report is also saved on
-  this device. Nothing is sent until you send the email yourself.
-- The Command Center now says "screen" like the rest of the app: its section is Screens, and its
-  buttons read New screen, Open screen and Enter screen.
-- The Android app no longer shows cloud plans or prices, or names another place to buy one.
-  Settings → Subscription shows your plan and its status, and a plan on your account still works
-  there.
 - On Android 14 and newer, a notification (a finished assistant run, or the live-session status)
   no longer opens the Alarms & reminders settings screen first. The Android app also stops asking
   for the alarm, start-at-boot and keep-awake permissions it never used.
-- The Android app can sign in, back up to the cloud and play online with a cloud plan.
 - A full refund of the current billing period, or a chargeback, now ends the paid plan it paid for
   straight away. A partial refund keeps the plan.
 - When a paid plan is ending or has ended, Settings › Subscription shows the date the encrypted
