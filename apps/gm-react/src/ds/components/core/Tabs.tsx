@@ -97,6 +97,10 @@ export function Tabs({ tabs = [], value, onChange, style, idBase, ...rest }: Tab
 		}
 	};
 
+	// The row overflows when its tabs outgrow it, not only when it shrinks: a label that changes (a
+	// locale switch) or a web font that loads after mount widens the tabs inside a row whose own box
+	// stays the same size. So each tab is observed as well as the row.
+	const tabKey = normalized.map((tab) => tab.id).join('\u0000');
 	React.useEffect(() => {
 		const list = listRef.current;
 		revealTab(list, refs.current[selectedIndex]);
@@ -104,8 +108,9 @@ export function Tabs({ tabs = [], value, onChange, style, idBase, ...rest }: Tab
 		if (!list || typeof ResizeObserver === 'undefined') return;
 		const observer = new ResizeObserver(measure);
 		observer.observe(list);
+		for (const tab of refs.current.slice(0, normalized.length)) if (tab) observer.observe(tab);
 		return () => observer.disconnect();
-	}, [selectedIndex, measure, normalized.length]);
+	}, [selectedIndex, measure, normalized.length, tabKey]);
 
 	// A fade over each end that hides tabs, running from the row's start to its end.
 	const fade = (on: boolean) => (on ? 'var(--space-6)' : '0px');

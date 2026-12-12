@@ -177,6 +177,40 @@ describe('Tabs that do not fit scroll instead of wrapping', () => {
 		expect(list.scrollLeft).toBe(0);
 	});
 
+	it('fades the end once its tabs outgrow a row that kept its own size (a font or label change)', () => {
+		// A row whose own box never changes still overflows when its tabs widen, so the tabs are
+		// observed too; observing the row alone left the fade off and hid that there was more.
+		const observed = new Set<Element>();
+		let notify: () => void = () => {};
+		const original = globalThis.ResizeObserver;
+		globalThis.ResizeObserver = class {
+			constructor(callback: () => void) {
+				notify = callback;
+			}
+			observe(el: Element) {
+				observed.add(el);
+			}
+			unobserve() {}
+			disconnect() {
+				observed.clear();
+			}
+		} as unknown as typeof ResizeObserver;
+		try {
+			render(<Tabs tabs={TABS} value="playback" onChange={() => {}} idBase="audio" />);
+			const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
+			for (const tab of tabs()) expect(observed.has(tab)).toBe(true);
+			expect(list.style.maskImage).toBe('');
+
+			// The labels widen (the row stays 300px): only a tab's own resize reports it.
+			Object.defineProperty(list, 'scrollWidth', { configurable: true, value: 420 });
+			Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 });
+			act(() => notify());
+			expect(list.style.maskImage).toContain('linear-gradient(to right');
+		} finally {
+			globalThis.ResizeObserver = original;
+		}
+	});
+
 	it('leaves a row that fits alone', () => {
 		render(<Tabs tabs={TABS} value="presets" onChange={() => {}} idBase="audio" />);
 		const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
