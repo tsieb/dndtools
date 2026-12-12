@@ -39,7 +39,8 @@ export function BioPanel({
 								width: '100%',
 								border: 'none',
 								background: 'transparent',
-								textAlign: 'left',
+								// `start`, not `left`: in a right-to-left locale the row reads from the right.
+								textAlign: 'start',
 								cursor: 'pointer',
 								font: `12.5px ${T.sans}`,
 								color: T.acc,
@@ -64,7 +65,8 @@ export function BioPanel({
 								{hit.title}
 							</span>
 							<span style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
-								{hit.type === 'note' ? 'Note' : 'Story entry'}
+								{/* The same kind words the command palette shows for these hits, in every locale. */}
+								{t(hit.type === 'note' ? 'palette.kind.note' : 'palette.kind.storyEntry')}
 							</span>
 						</button>
 					))}
