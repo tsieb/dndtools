@@ -158,6 +158,12 @@ authority. `pnpm cloud:stage-config:validate` checks `config/stages/*.json` agai
 `app-api`, which replace the samconfig list wholesale, so values such as `InviteSender` come from SSM
 (`/dndtools/<stage>/app-api/invite-sender`, a bare address) rather than samconfig.
 
+## AI response reports
+
+`POST /ai-reports` (JWT) on `AppFn` stores an in-app report of an assistant response in the
+existing app table, partition `ai-reports`, with no account id, and a 180-day TTL. It adds no
+resource, permission or email. Reading them and what they contain: `docs/runbooks/ai-output-reports.md`.
+
 ## Stripe billing parameters (ADR-027)
 
 Billing is switched on per stage by three SSM parameters under `/dndtools/<stage>/billing/`

@@ -262,6 +262,8 @@ Resources:
   #   review-flags             | review#<moduleId>#<rid>  — moderation queue (maintainer-only read)
   #   account#<sub>            | wiki                     — owner's published-wiki status (stable wikiId)
   #   wiki#<wikiId>            | site                     — public wikiId → site lookup (pages in S3)
+  # Google Play AI-content policy — in-app reports of an AI response (POST /ai-reports):
+  #   ai-reports               | report#<iso>#<reportId>  — one report; no account id, TTL `expiresAt` 180 days
   AppTable:
     Type: AWS::DynamoDB::Table
     # Account, entitlement, invite, listing, and wiki rows are durable application data.
@@ -602,6 +604,14 @@ Resources:
             ApiId: !Ref AppHttpApi
             Method: POST
             Path: /moderation/reviews/resolve
+        # AI response reports (Google Play AI-content policy). Same function, table and
+        # DynamoDBCrudPolicy as every other row here: no new resource or permission.
+        SubmitAiReport:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Method: POST
+            Path: /ai-reports
         # Campaign wiki ---------------------------------------------------------------
         GetOwnWiki:
           Type: HttpApi
