@@ -4,11 +4,14 @@
  * device and becomes an email DRAFT the DM reads and sends themselves; nothing here sends anything.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { parseAiOutputReport } from '@dndtools/core';
 import { PREFERENCE_KEYS, removePreference, writePreference } from '../platform/preferences';
 import {
 	REPORT_HISTORY_LIMIT,
 	REPORT_TEXT_LIMIT,
+	aiOutputReportPlatform,
 	buildAiOutputReportEmail,
+	buildAiOutputReportRequest,
 	clipReportText,
 	isUsableSupportAddress,
 	readAiOutputReports,
@@ -72,5 +75,47 @@ describe('the report email draft', () => {
 		expect(isUsableSupportAddress('support@lamplight.click')).toBe(true);
 		expect(isUsableSupportAddress('[CONTACT EMAIL]')).toBe(false);
 		expect(isUsableSupportAddress('')).toBe(false);
+	});
+});
+
+describe('the in-app report request', () => {
+	it('names the platform as a coarse cohort', () => {
+		expect(aiOutputReportPlatform('electron')).toBe('desktop');
+		expect(aiOutputReportPlatform('android')).toBe('android');
+		expect(aiOutputReportPlatform('web')).toBe('web');
+	});
+
+	it('builds exactly what the server accepts, with the response cut', () => {
+		const request = buildAiOutputReportRequest({
+			reason: 'other',
+			note: '  odd  ',
+			text: 'r'.repeat(REPORT_TEXT_LIMIT + 50),
+			provider: 'openai',
+			model: 'gpt-test',
+			runtimeKind: 'android',
+		});
+		expect(request).toMatchObject({
+			feature: 'assistant',
+			reason: 'other',
+			note: 'odd',
+			provider: 'openai',
+			model: 'gpt-test',
+			platform: 'android',
+		});
+		expect(request.text).toHaveLength(REPORT_TEXT_LIMIT);
+		expect(parseAiOutputReport(request).ok).toBe(true);
+	});
+
+	it('leaves out a provider or model name that is not an identifier', () => {
+		const request = buildAiOutputReportRequest({
+			reason: 'offensive',
+			note: '',
+			text: 'answer',
+			provider: 'my provider',
+			model: undefined,
+		});
+		expect(request.provider).toBe('');
+		expect(request.model).toBe('');
+		expect(parseAiOutputReport(request).ok).toBe(true);
 	});
 });

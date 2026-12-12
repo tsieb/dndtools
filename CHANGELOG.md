@@ -27,9 +27,12 @@ v1 document-editor have been removed; that application's last state is preserved
   takes you straight to Combat, Dice, Tables, Handouts or Party instead of scrolling past every
   panel. Tablets and desktops are unchanged.
 - Each assistant response in Settings › AI & tools has a Report button for offensive or harmful
-  output. It shows the whole email draft to our support address with the response quoted in it,
+  output. Signed in to your Lamplight account and online, you pick a reason, add a note if you
+  like, and send it from the app; it carries the response, the provider and model names, the app
+  version and platform, and is stored without your account for 180 days. Otherwise (or if sending
+  fails) it shows the whole email draft to our support address with the response quoted in it,
   then opens that draft in your mail app (or copies it, on desktop). The report is also saved on
-  this device. Nothing is sent until you send the email yourself.
+  this device.
 - The first setup screen now explains storage plainly: your campaign is saved on this device, a new
   campaign uses Cloud-Enhanced by default, what Cloud-Enhanced agrees to, and that in this edition
   our server can't read your campaign because cloud backup is end-to-end encrypted on your device.

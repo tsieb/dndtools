@@ -5,6 +5,7 @@
 // Server 400s carry safe messages (the handler never leaks internals); anything else is
 // normalized to a generic, user-presentable message.
 import type { ModuleKind } from '@dndtools/core';
+import { parseAiOutputReport } from '@dndtools/core';
 import { cloudConfig, isAccountApiConfigured, isSyncConfigured } from './config';
 import { getIdToken } from './auth';
 
@@ -431,6 +432,37 @@ export async function revokeDevice(deviceKey: string): Promise<void> {
 /** Global sign-out: revokes every session's tokens on every device. */
 export async function revokeAllSessions(): Promise<void> {
 	await authedFetch<{ ok: true }>('/account/devices/revoke', post({}));
+}
+
+// --- AI response reports (Google Play AI-content policy) ---------------------------------------
+/** What the Report dialog sends: the core's closed vocabulary, checked here before it leaves. */
+export interface AiOutputReportRequest {
+	feature: string;
+	reason: string;
+	note: string;
+	text: string;
+	provider: string;
+	model: string;
+	appVersion: string;
+	platform: string;
+}
+
+/**
+ * Send one AI response report from inside the app. The body is validated (and the response cut,
+ * token-shaped strings replaced) by the same core parser the server uses, so a report the server
+ * would refuse never leaves the device. The server stores it without the account's identity.
+ */
+export async function submitAiOutputReport(
+	request: AiOutputReportRequest,
+): Promise<{ reportId: string; receivedAt: string }> {
+	const parsed = parseAiOutputReport(request);
+	if (!parsed.ok) throw new AppApiError('This report could not be sent.', 'http', 400);
+	const { truncated: _truncated, ...body } = parsed.report;
+	const res = await authedFetch<{ ok: true; reportId: string; receivedAt: string }>(
+		'/ai-reports',
+		post(body),
+	);
+	return { reportId: res.reportId, receivedAt: res.receivedAt };
 }
 
 /** Everything the app backend holds about the account (vault content is E2EE, not here). */

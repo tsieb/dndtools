@@ -450,3 +450,62 @@ describe('billing (ADR-027)', () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
+
+describe('AI response reports (Google Play AI-content policy)', () => {
+	const REQUEST = {
+		feature: 'assistant',
+		reason: 'harmful',
+		note: '',
+		text: 'A response the DM reports.',
+		provider: 'anthropic',
+		model: 'claude-test-1',
+		appVersion: '0.4.7',
+		platform: 'web',
+	};
+
+	it('POSTs the validated report and returns its id', async () => {
+		configured();
+		const api = await loadApi();
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse(200, { ok: true, reportId: 'r-1', receivedAt: '2026-12-12T12:00:00.000Z' }),
+		);
+		await expect(api.submitAiOutputReport(REQUEST)).resolves.toEqual({
+			reportId: 'r-1',
+			receivedAt: '2026-12-12T12:00:00.000Z',
+		});
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe('https://api.example.com/dev/ai-reports');
+		expect(init.method).toBe('POST');
+		expect(init.headers.authorization).toBe('Bearer JWT-TOKEN');
+		expect(JSON.parse(init.body)).toEqual(REQUEST);
+	});
+
+	it('cuts a long response before sending it', async () => {
+		configured();
+		const api = await loadApi();
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse(200, { ok: true, reportId: 'r', receivedAt: 'x' }),
+		);
+		await api.submitAiOutputReport({ ...REQUEST, text: 'z'.repeat(5000) });
+		expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).toHaveLength(1500);
+	});
+
+	it('sends nothing the server would refuse, and nothing when signed out or unconfigured', async () => {
+		configured();
+		let api = await loadApi();
+		await expect(api.submitAiOutputReport({ ...REQUEST, reason: 'spam' })).rejects.toMatchObject({
+			code: 'http',
+			status: 400,
+		});
+		token.value = null;
+		await expect(api.submitAiOutputReport(REQUEST)).rejects.toMatchObject({
+			code: 'unauthenticated',
+		});
+		vi.unstubAllEnvs();
+		api = await loadApi();
+		await expect(api.submitAiOutputReport(REQUEST)).rejects.toMatchObject({
+			code: 'not-configured',
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});

@@ -6228,3 +6228,24 @@ export {
 	CLOUD_RETENTION_MS,
 	cloudDeletionDueAt,
 } from './sync/cloud-retention';
+
+// Google Play AI-content policy — the in-app report of an AI response. One closed vocabulary and one
+// parser shared by the client that sends a report and the app-api route that stores it.
+export type {
+	AiOutputReportFeature,
+	AiOutputReportInput,
+	AiOutputReportParse,
+	AiOutputReportPlatform,
+	AiOutputReportReason,
+} from './diagnostics/ai-output-report';
+export {
+	AI_OUTPUT_REPORT_FEATURES,
+	AI_OUTPUT_REPORT_MODEL_LIMIT,
+	AI_OUTPUT_REPORT_NOTE_LIMIT,
+	AI_OUTPUT_REPORT_PLATFORMS,
+	AI_OUTPUT_REPORT_REASONS,
+	AI_OUTPUT_REPORT_TEXT_LIMIT,
+	clipAiOutputReportText,
+	isAiOutputReportName,
+	parseAiOutputReport,
+} from './diagnostics/ai-output-report';

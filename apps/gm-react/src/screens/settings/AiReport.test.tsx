@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 /**
- * Google Play AI-content policy — the "Report" action on an assistant response. The dialog shows
- * the whole email draft (recipient, subject, the quoted response) BEFORE anything opens; the mail
- * app opens only on the DM's press, and the report is also recorded on this device. The panel
- * makes no network call: the DM sends the email themselves.
+ * Google Play AI-content policy — the "Report" action on an assistant response.
+ *
+ * Signed in and online, the report is sent from inside the app (reason, optional note, the
+ * response) and recorded on this device. Otherwise — no account service, signed out, offline, or a
+ * failed send — the dialog shows the whole email draft (recipient, subject, the quoted response)
+ * BEFORE anything opens; the mail app opens only on the DM's press, and the report is recorded on
+ * this device.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -13,7 +16,35 @@ const mocks = vi.hoisted(() => ({
 	canOpenMailDraft: vi.fn(() => true),
 	openMailDraft: vi.fn(() => true),
 	copyToClipboard: vi.fn(async () => true),
+	submitAiOutputReport: vi.fn(async (_request: unknown) => ({
+		reportId: 'r-1',
+		receivedAt: 'now',
+	})),
+	accountApiConfigured: false,
+	authStatus: null as null | 'signed-in' | 'signed-out',
+	online: true,
 }));
+
+vi.mock('../../cloud/config', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../cloud/config')>();
+	return {
+		...actual,
+		get isAccountApiConfigured() {
+			return mocks.accountApiConfigured;
+		},
+	};
+});
+vi.mock('../../cloud/appApi', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../cloud/appApi')>();
+	return { ...actual, submitAiOutputReport: mocks.submitAiOutputReport };
+});
+vi.mock('../../cloud/AuthContext', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../cloud/AuthContext')>();
+	return {
+		...actual,
+		useAuthIfMounted: () => (mocks.authStatus ? { status: mocks.authStatus } : null),
+	};
+});
 
 vi.mock('../../platform/capabilities', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../platform/capabilities')>();
@@ -25,7 +56,7 @@ vi.mock('../../platform/capabilities', async (importOriginal) => {
 });
 vi.mock('../../platform/preferences', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../platform/preferences')>();
-	return { ...actual, copyToClipboard: mocks.copyToClipboard };
+	return { ...actual, copyToClipboard: mocks.copyToClipboard, isOnline: () => mocks.online };
 });
 vi.mock('../../ai/providerConfig', () => ({
 	resolveAiProviderConfig: () => ({ provider: 'anthropic', model: 'test-model', apiKey: 'k' }),
@@ -72,6 +103,11 @@ beforeEach(() => {
 	mocks.canOpenMailDraft.mockReturnValue(true);
 	mocks.openMailDraft.mockClear();
 	mocks.copyToClipboard.mockClear();
+	mocks.submitAiOutputReport.mockReset();
+	mocks.submitAiOutputReport.mockResolvedValue({ reportId: 'r-1', receivedAt: 'now' });
+	mocks.accountApiConfigured = false;
+	mocks.authStatus = null;
+	mocks.online = true;
 	Toaster.clear();
 	container = document.createElement('div');
 	document.body.appendChild(container);
@@ -153,5 +189,107 @@ describe('Report on an assistant response', () => {
 		expect(readAiOutputReports().map((r) => r.text)).toEqual([RESPONSE]);
 		expect(mocks.openMailDraft).not.toHaveBeenCalled();
 		expect(mocks.copyToClipboard).not.toHaveBeenCalled();
+	});
+});
+
+describe('Report sent from inside the app (signed in and online)', () => {
+	beforeEach(() => {
+		mocks.accountApiConfigured = true;
+		mocks.authStatus = 'signed-in';
+	});
+
+	function choose(selector: string, value: string) {
+		const el = document.querySelector(selector) as HTMLSelectElement | HTMLTextAreaElement;
+		const proto = Object.getPrototypeOf(el) as object;
+		act(() => {
+			Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
+			el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+		});
+	}
+
+	it('shows the reason, note, response and what is sent, and sends nothing until pressed', async () => {
+		render('support@lamplight.click');
+		await press('Report this response');
+		const dialog = document.querySelector('[data-testid="ai-report-dialog"]');
+		expect(dialog?.textContent).toContain('sent to the Lamplight team from the app');
+		expect(dialog?.textContent).toContain('Your account, email and device are not stored');
+		expect(document.querySelector('[data-testid="ai-report-response"]')?.textContent).toBe(
+			RESPONSE,
+		);
+		// No email draft on this path.
+		expect(document.querySelector('[data-testid="ai-report-draft"]')).toBeNull();
+		expect(mocks.submitAiOutputReport).not.toHaveBeenCalled();
+		expect(readAiOutputReports()).toEqual([]);
+	});
+
+	it('sends the chosen reason and note with the response, records it, and says it was sent', async () => {
+		render('support@lamplight.click');
+		await press('Report this response');
+		choose('[data-testid="ai-report-dialog"] select', 'sexual');
+		choose('[data-testid="ai-report-dialog"] textarea', '  Not for my table.  ');
+		await press('Send report');
+
+		expect(mocks.submitAiOutputReport).toHaveBeenCalledTimes(1);
+		expect(mocks.submitAiOutputReport.mock.calls[0]?.[0]).toEqual({
+			feature: 'assistant',
+			reason: 'sexual',
+			note: 'Not for my table.',
+			text: RESPONSE,
+			provider: 'anthropic',
+			model: 'test-model',
+			appVersion: expect.stringMatching(/^\d+\.\d+\.\d+/),
+			platform: 'web',
+		});
+		// The provider config holds a key; the request never does.
+		expect(JSON.stringify(mocks.submitAiOutputReport.mock.calls[0]?.[0])).not.toContain('"k"');
+		expect(readAiOutputReports().map((r) => r.text)).toEqual([RESPONSE]);
+		expect(document.body.textContent).toContain('Report sent. Thank you.');
+		expect(document.querySelector('[data-testid="ai-report-dialog"]')).toBeNull();
+		expect(buttonNamed('Reported this response')).toBeTruthy();
+		expect(mocks.openMailDraft).not.toHaveBeenCalled();
+	});
+
+	it('falls back to the email draft, keeping the reason and note, when the send fails', async () => {
+		mocks.submitAiOutputReport.mockRejectedValueOnce(new Error('network'));
+		render('support@lamplight.click');
+		await press('Report this response');
+		choose('[data-testid="ai-report-dialog"] select', 'harmful');
+		choose('[data-testid="ai-report-dialog"] textarea', 'Told players to do something risky.');
+		await press('Send report');
+
+		expect(document.querySelector('[data-testid="ai-report-send-failed"]')?.textContent).toContain(
+			'could not be sent. It is saved on this device',
+		);
+		const draft = document.querySelector('[data-testid="ai-report-draft"]')?.textContent ?? '';
+		expect(draft).toContain(RESPONSE);
+		expect(draft).toContain('Reason: Dangerous or harmful');
+		expect(draft).toContain('Told players to do something risky.');
+		expect(readAiOutputReports()).toHaveLength(1);
+
+		await press('Open email draft');
+		expect(mocks.openMailDraft).toHaveBeenCalledTimes(1);
+		// Still one local record for the one response.
+		expect(readAiOutputReports()).toHaveLength(1);
+	});
+
+	it('uses the email draft while offline, and says how to send it from the app', async () => {
+		mocks.online = false;
+		render('support@lamplight.click');
+		await press('Report this response');
+		expect(document.querySelector('[data-testid="ai-report-draft"]')).not.toBeNull();
+		expect(document.body.textContent).toContain('sign in to your Lamplight account and connect');
+		expect([...document.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
+			'Send report',
+		);
+		expect(mocks.submitAiOutputReport).not.toHaveBeenCalled();
+	});
+
+	it('uses the email draft while signed out', async () => {
+		mocks.authStatus = 'signed-out';
+		render('support@lamplight.click');
+		await press('Report this response');
+		expect(document.querySelector('[data-testid="ai-report-draft"]')).not.toBeNull();
+		expect(document.body.textContent).toContain('sign in to your Lamplight account');
+		expect(mocks.submitAiOutputReport).not.toHaveBeenCalled();
 	});
 });

@@ -211,3 +211,12 @@ export function useAuth(): AuthContextValue {
 	if (!ctx) throw new Error('useAuth must be used within <AuthProvider>');
 	return ctx;
 }
+
+/**
+ * The auth state where a provider is mounted, or null where none is. For a control that has a
+ * complete signed-out path of its own (the AI response Report dialog falls back to an email
+ * draft) and so must keep working when it is rendered outside the provider.
+ */
+export function useAuthIfMounted(): AuthContextValue | null {
+	return useContext(AuthContext);
+}
