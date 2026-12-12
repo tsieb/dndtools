@@ -1,5 +1,5 @@
 import { Avatar, Badge, Card, Chip, ConditionBadge, HPBar, Icon, VisibilityChip } from '../../ds';
-import { T } from '../../app/screen-kit';
+import { T, metaSize } from '../../app/screen-kit';
 import { portraitGradient } from '../../app/charBuilder';
 import { KIND_LABEL, KIND_TONE, condKey, gradOf, visChip } from './shared';
 import type { RosterEntry } from './roster';
@@ -173,7 +173,9 @@ export function CharCard({
 								}}
 							>
 								<Icon name="shield" size={14} color={T.info} />
-								<span style={{ font: `11px ${T.sans}`, color: T.ter }}>{t('characters.ac')}</span>
+								<span style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
+									{t('characters.ac')}
+								</span>
 								{ac}
 							</span>
 						)}
@@ -198,7 +200,9 @@ export function CharCard({
 								);
 							})}
 							{conditions.length > MAX_CONDITIONS && (
-								<span style={{ font: `11.5px ${T.sans}`, color: T.ter, alignSelf: 'center' }}>
+								<span
+									style={{ font: `${metaSize(11.5)} ${T.sans}`, color: T.ter, alignSelf: 'center' }}
+								>
 									{t('characters.moreConditions', { count: conditions.length - MAX_CONDITIONS })}
 								</span>
 							)}
@@ -211,7 +215,7 @@ export function CharCard({
 								alignItems: 'center',
 								gap: T.space.one,
 								marginTop: T.space.two,
-								font: `11.5px ${T.sans}`,
+								font: `${metaSize(11.5)} ${T.sans}`,
 								color: T.ter,
 								minWidth: 0,
 							}}
@@ -249,7 +253,7 @@ export function CharCard({
 								alignItems: 'center',
 								gap: T.space.one,
 								marginLeft: 'auto',
-								font: `11.5px ${T.sans}`,
+								font: `${metaSize(11.5)} ${T.sans}`,
 								color: lastPlayed?.live ? T.acc : T.ter,
 							}}
 						>

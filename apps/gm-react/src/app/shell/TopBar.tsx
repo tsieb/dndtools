@@ -9,7 +9,7 @@ import { useViewport } from '../useViewport';
 import { matchesMedia, subscribeMedia } from '../../platform/preferences';
 import { HelpHost, HelpTrigger } from '../help/HelpMenu';
 import { activeSectionId, sectionLabelKey, sectionSubtitleKey } from '../nav';
-import { T } from '../screen-kit';
+import { T, metaSize } from '../screen-kit';
 import { useSessionPosture } from './session-posture';
 import { useScreenRouteName } from '../../screens/screen/useScreens';
 import { useRuntime } from '../../runtime/RuntimeContext';
@@ -206,7 +206,7 @@ export function TopBar({
 						</span>
 						<span
 							style={{
-								font: `11px ${T.mono}`,
+								font: `${metaSize(11)} ${T.mono}`,
 								color: T.sub,
 								border: `1px solid ${T.bd}`,
 								borderRadius: 'var(--radius-sm)',

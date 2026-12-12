@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Avatar, Badge, Chip, HPBar, Icon, VisibilityChip } from '../../ds';
-import { T } from '../../app/screen-kit';
+import { T, metaSize } from '../../app/screen-kit';
 import { ABIL_ORDER } from '../../app/character/abilities';
 import { kindLabelKey, Panel, PvPage, SectionHead, type LiveData } from './shared';
 import { useI18n } from '../../i18n';
@@ -63,7 +63,13 @@ export function AtlasSection({ data }: { data: LiveData }) {
 								</span>
 								<VisibilityChip level={s.visibility} compact />
 							</div>
-							<div style={{ font: `11.5px ${T.sans}`, color: T.ter, marginTop: T.space.oneHalf }}>
+							<div
+								style={{
+									font: `${metaSize(11.5)} ${T.sans}`,
+									color: T.ter,
+									marginTop: T.space.oneHalf,
+								}}
+							>
 								{t('play.handouts.updated', {
 									date: new Date(s.updatedAt).toLocaleDateString(),
 								})}
@@ -160,7 +166,11 @@ export function BestiarySection({ data }: { data: LiveData }) {
 										</div>
 										{res && (
 											<div
-												style={{ font: `11.5px ${T.sans}`, color: T.ter, marginTop: T.space.half }}
+												style={{
+													font: `${metaSize(11.5)} ${T.sans}`,
+													color: T.ter,
+													marginTop: T.space.half,
+												}}
 											>
 												{t('play.bestiary.stats', {
 													hp: res.hp,
@@ -186,7 +196,7 @@ export function BestiarySection({ data }: { data: LiveData }) {
 											<div key={a} style={{ textAlign: 'center' }}>
 												<div
 													style={{
-														font: `10px ${T.sans}`,
+														font: `${metaSize(10)} ${T.sans}`,
 														color: T.ter,
 														textTransform: 'uppercase',
 														letterSpacing: '.06em',
@@ -291,7 +301,7 @@ export function AssistSection({ data }: { data: LiveData }) {
 										<HPBar current={c.resources.hp} max={c.resources.maxHp} size="sm" />
 									</div>
 								) : (
-									<span style={{ font: `11px ${T.sans}`, color: T.ter }}>—</span>
+									<span style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>—</span>
 								)}
 							</div>
 						))}

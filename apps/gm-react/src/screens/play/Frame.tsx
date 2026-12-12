@@ -13,7 +13,7 @@ import {
 	type DiceRollView,
 } from '@dndtools/core';
 import { Avatar, BottomTabBar, Button, Icon } from '../../ds';
-import { T, eb } from '../../app/screen-kit';
+import { T, eb, metaSize } from '../../app/screen-kit';
 import { usePreviewActions, type CompanionPreviewState } from '../../app/ViewAsControl';
 import { registerBackHandler } from '../../platform/backNavigation';
 import { useRuntime } from '../../runtime/RuntimeContext';
@@ -552,7 +552,7 @@ function PlayerCompanion({ onJoin }: { onJoin: () => void }) {
 								<div style={{ font: `700 14px ${T.sans}`, color: T.ink, lineHeight: 1.1 }}>
 									{t('play.brand')}
 								</div>
-								<div style={{ font: `11px ${T.sans}`, color: T.ter }}>
+								<div style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
 									{t(data.live ? 'play.sessionLive' : 'play.standby')}
 								</div>
 							</div>
@@ -633,7 +633,9 @@ function PlayerCompanion({ onJoin }: { onJoin: () => void }) {
 								>
 									{data.displayName}
 								</div>
-								<div style={{ font: `11px ${T.sans}`, color: T.ter }}>{t(meta.role)}</div>
+								<div style={{ font: `${metaSize(11)} ${T.sans}`, color: T.ter }}>
+									{t(meta.role)}
+								</div>
 							</div>
 						</div>
 					</div>
