@@ -24,8 +24,10 @@ describe('Android emulator acceptance gate', () => {
 		'does not tap an offscreen button with empty accessibility bounds %s',
 		(bounds) => {
 			const source = fs.readFileSync(scriptPath, 'utf-8');
-			const helper = /^tap_ui_button\(\) \{\n[\s\S]*?^\}$/m.exec(source)?.[0];
-			expect(helper).toBeTruthy();
+			const helpers = ['tap_ui_button', 'visible_node_bounds'].map(
+				(name) => new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(source)?.[0] ?? '',
+			);
+			expect(helpers.every(Boolean)).toBe(true);
 			const result = spawnSync(
 				'bash',
 				[
@@ -35,7 +37,7 @@ describe('Android emulator acceptance gate', () => {
 						`dump_ui() { printf '%s' '<hierarchy><node text="Settings" class="android.widget.Button" clickable="true" enabled="true" bounds="${bounds}" /></hierarchy>'; }`,
 						'adb() { echo "unexpected tap: $*"; }',
 						'sleep() { :; }',
-						helper,
+						...helpers,
 						"tap_ui_button 'Settings'",
 					].join('\n'),
 				],
@@ -52,6 +54,7 @@ describe('Android emulator acceptance gate', () => {
 			const source = fs.readFileSync(scriptPath, 'utf-8');
 			const helpers = [
 				'tap_ui_button',
+				'visible_node_bounds',
 				'swipe_scrollable',
 				'tap_ui_scrolling',
 				'tap_ui_button_scrolling',
@@ -104,6 +107,96 @@ describe('Android emulator acceptance gate', () => {
 			}
 		},
 	);
+
+	it('scrolls a button out from under the end of the main pane before tapping it', () => {
+		// Nightly 48893496154 (API 36): on the fresh vault the Command Center's "Open scene" read
+		// [131,2065][574,2193] while #main-content's scroll region ended at 2031. WebView clips a
+		// node only to the WebView, so the centre tap (352,2129) landed below the pane and the app
+		// stayed on Command Center. The button has to be scrolled into the pane first.
+		const source = fs.readFileSync(scriptPath, 'utf-8');
+		const helpers = [
+			'tap_ui_button',
+			'visible_node_bounds',
+			'swipe_scrollable',
+			'tap_ui_scrolling',
+			'tap_ui_button_scrolling',
+		].map((name) => {
+			const match = new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(source);
+			expect(match, `missing helper ${name}`).not.toBeNull();
+			return match?.[0] ?? '';
+		});
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'android-main-pane-'));
+		try {
+			const tree = (cta: string) =>
+				[
+					'<?xml version="1.0" encoding="UTF-8"?><hierarchy rotation="0">',
+					'<node text="Lamplight — Command Center" class="android.webkit.WebView" scrollable="false" enabled="true" bounds="[0,128][1080,2339]">',
+					'<node text="" class="android.view.View" scrollable="true" enabled="true" bounds="[0,306][1080,2031]">',
+					'<node text="Resume or open a scene to run live play" class="android.widget.TextView" clickable="false" enabled="true" bounds="[175,1970][955,2015]" />',
+					`<node text="Open scene" class="android.widget.Button" clickable="true" enabled="true" bounds="${cta}" />`,
+					'</node>',
+					'<node text="Help" class="android.widget.Button" clickable="true" enabled="true" bounds="[847,2041][1063,2170]" />',
+					'<node text="Characters" class="android.widget.Button" clickable="true" enabled="true" bounds="[273,2191][543,2330]" />',
+					'</node>',
+					'</hierarchy>',
+				].join('');
+			fs.writeFileSync(path.join(dir, 'before.xml'), tree('[131,2065][574,2193]'));
+			fs.writeFileSync(path.join(dir, 'after.xml'), tree('[131,1203][574,1331]'));
+			const result = spawnSync(
+				'bash',
+				[
+					'-c',
+					[
+						'set -Eeuo pipefail',
+						'dump_ui() { if [[ -f scrolled ]]; then cat after.xml; else cat before.xml; fi; }',
+						'adb() { echo "$*"; if [[ "$3" == swipe ]]; then touch scrolled; fi; }',
+						'sleep() { :; }',
+						...helpers,
+						"tap_ui_button_scrolling 'Open scene'",
+					].join('\n'),
+				],
+				{ cwd: dir, encoding: 'utf-8' },
+			);
+			expect(result.status, result.stderr).toBe(0);
+			expect(result.stdout.trim().split('\n')).toEqual([
+				'shell input swipe 540 1599 540 737 300',
+				'shell input tap 352 1267',
+			]);
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('taps only the part of a button its scroll region shows', () => {
+		const source = fs.readFileSync(scriptPath, 'utf-8');
+		const helpers = ['tap_ui_button', 'visible_node_bounds'].map(
+			(name) => new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(source)?.[0] ?? '',
+		);
+		expect(helpers.every(Boolean)).toBe(true);
+		const result = spawnSync(
+			'bash',
+			[
+				'-c',
+				[
+					'set -Eeuo pipefail',
+					`dump_ui() { printf '%s' '<hierarchy><node scrollable="true" enabled="true" bounds="[0,306][1080,2031]"><node text="Open scene" class="android.widget.Button" clickable="true" enabled="true" bounds="[131,1903][574,2131]" /></node><node text="Characters" class="android.widget.Button" clickable="true" enabled="true" bounds="[273,2191][543,2330]" /></hierarchy>'; }`,
+					'adb() { echo "$*"; }',
+					'sleep() { :; }',
+					...helpers,
+					"tap_ui_button 'Open scene'",
+					"tap_ui_button 'Characters'",
+				].join('\n'),
+			],
+			{ encoding: 'utf-8' },
+		);
+		expect(result.status, result.stderr).toBe(0);
+		// The clipped button is tapped in the middle of its visible 128px; the tab bar, outside any
+		// scroll region, keeps its full bounds.
+		expect(result.stdout.trim().split('\n')).toEqual([
+			'shell input tap 352 1967',
+			'shell input tap 408 2260',
+		]);
+	});
 
 	it('does not tap an offscreen select or option with empty accessibility bounds', () => {
 		const source = fs.readFileSync(scriptPath, 'utf-8');
