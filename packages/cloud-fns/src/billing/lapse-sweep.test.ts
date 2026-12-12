@@ -25,7 +25,12 @@ const db = vi.hoisted(() => {
 			.map((k) => String(obj[k]))
 			.join('|');
 	const writes: string[] = [];
-	return { tables, table, keyNames, keyOf, writes };
+	// One-shot hooks that let a test land a concurrent write at an exact point in the sweep.
+	const hooks = {
+		afterRead: new Map<string, () => Promise<unknown>>(),
+		afterWrite: new Map<string, () => Promise<unknown>>(),
+	};
+	return { tables, table, keyNames, keyOf, writes, hooks };
 });
 
 const s3 = vi.hoisted(() => ({
@@ -37,7 +42,7 @@ const s3 = vi.hoisted(() => ({
 vi.mock('../lib/aws.ts', () => {
 	type Values = Record<string, string | number>;
 	// A small recursive-descent evaluator for DynamoDB condition expressions: attribute_exists,
-	// attribute_not_exists, =, <=, IN, AND, OR and parentheses.
+	// attribute_not_exists, =, <=, IN, NOT, AND, OR and parentheses.
 	const evaluate = (
 		expression: string,
 		row: Record<string, string> | undefined,
@@ -50,6 +55,7 @@ vi.mock('../lib/aws.ts', () => {
 		const val = (t: string) => String(values[t]);
 		const primary = (): boolean => {
 			const t = tokens[i++]!;
+			if (t === 'NOT') return !primary();
 			if (t === '(') {
 				const v = or();
 				i++; // ')'
@@ -102,10 +108,25 @@ vi.mock('../lib/aws.ts', () => {
 		return row;
 	};
 	type Cond = { expression: string; names?: Record<string, string>; values?: Values };
+	const afterWrite = async (entry: string) => {
+		db.writes.push(entry);
+		const hook = db.hooks.afterWrite.get(entry);
+		if (hook) {
+			db.hooks.afterWrite.delete(entry);
+			await hook();
+		}
+	};
 	return {
 		getItem: async (t: string, key: Record<string, string>) => {
-			const row = db.table(t).get(db.keyOf(t, key));
-			return row ? { ...row } : undefined;
+			const k = db.keyOf(t, key);
+			const row = db.table(t).get(k);
+			const result = row ? { ...row } : undefined;
+			const hook = db.hooks.afterRead.get(`${t} ${k}`);
+			if (hook) {
+				db.hooks.afterRead.delete(`${t} ${k}`);
+				await hook();
+			}
+			return result;
 		},
 		putItem: async (t: string, obj: Record<string, string | number | undefined>) => {
 			db.writes.push(`put ${t} ${db.keyOf(t, obj)}`);
@@ -118,8 +139,27 @@ vi.mock('../lib/aws.ts', () => {
 		) => {
 			const k = db.keyOf(t, obj);
 			if (!evaluate(c.expression, db.table(t).get(k), c.names, c.values)) return false;
-			db.writes.push(`put ${t} ${k}`);
 			db.table(t).set(k, stringify(obj));
+			await afterWrite(`put ${t} ${k}`);
+			return true;
+		},
+		// One TransactWriteItems: a ConditionCheck on the guard row and the conditional Put, atomic.
+		guardedPut: async (
+			t: string,
+			obj: Record<string, string | number | undefined>,
+			c: Cond,
+			guard: { table: string; key: Record<string, string>; condition: Cond },
+		) => {
+			const g = guard.condition;
+			const guardRow = db.table(guard.table).get(db.keyOf(guard.table, guard.key));
+			const k = db.keyOf(t, obj);
+			if (
+				!evaluate(g.expression, guardRow, g.names, g.values) ||
+				!evaluate(c.expression, db.table(t).get(k), c.names, c.values)
+			)
+				return false;
+			db.table(t).set(k, stringify(obj));
+			await afterWrite(`put ${t} ${k}`);
 			return true;
 		},
 		deleteItem: async (t: string, key: Record<string, string>) => {
@@ -234,6 +274,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 beforeEach(() => {
 	db.tables.clear();
 	db.writes.length = 0;
+	db.hooks.afterRead.clear();
+	db.hooks.afterWrite.clear();
 	s3.versions.clear();
 	s3.pageSize = 1000;
 });
@@ -408,6 +450,186 @@ describe('lapse sweep: what it never touches', () => {
 		expect(summary.decisions).toEqual({ 'invalid-record': 1 });
 		expect(vaultRows('user-1')).toHaveLength(6);
 		expect(lapseRecords()).toEqual([]);
+	});
+});
+
+describe('lapse sweep: races with a resubscription', () => {
+	const runtime = {
+		priceIndex: new Map([
+			['price_lanternMonth1', { plan: 'lantern' as const, interval: 'month' as const }],
+		]),
+	};
+	/** The Stripe webhook's write when the customer subscribes again. */
+	const resubscribe = (sub: string, atMs: number) =>
+		ent.applyEntitlement(
+			'app',
+			sub,
+			ent.deriveEntitlement(
+				{
+					id: 'sub_2',
+					customer: 'cus_1',
+					status: 'active',
+					cancel_at_period_end: false,
+					metadata: { cognito_sub: sub },
+					items: { data: [{ price: { id: 'price_lanternMonth1' }, current_period_end: 1 }] },
+				} as unknown as Stripe.Subscription,
+				runtime,
+			),
+			atMs,
+			`evt_${atMs}`,
+			iso(atMs),
+		);
+	const fence = (sub: string) => db.table('ops').get(`${sub}#primary|usage#quota`);
+	const inFlight = () =>
+		[...db.table('ops').values()].filter((row) => row.vaultId === 'cloud-lapse-purges');
+	const dataRows = (sub: string) => vaultRows(sub).filter((row) => row.sk !== 'usage#quota');
+
+	/** Nothing was deleted, the fence is gone, and the paid account can back up again. */
+	async function expectUntouchedAndWritable(sub: string) {
+		expect(dataRows(sub)).toHaveLength(5);
+		expect(vaultObjects(sub)).toHaveLength(4);
+		expect(fence(sub)).toBeUndefined();
+		expect(inFlight()).toEqual([]);
+		expect(await ensureVaultUsage(`${sub}#primary`)).toMatchObject({
+			state: 'active',
+			operationCount: '3',
+		});
+	}
+
+	it('a resubscription landing after the sweep read the row, before the fence, deletes nothing', async () => {
+		seedVault('user-1');
+		seedLapsed('user-1', iso(NOW - RETENTION - DAY));
+		db.hooks.afterRead.set('app account#user-1|entitlement', () => resubscribe('user-1', NOW));
+		const summary = await sweep.runSweep(CONFIG, { nowMs: NOW });
+		expect(summary).toMatchObject({ decisions: { purge: 1 }, purged: 0, cancelled: 1 });
+		expect(db.table('app').get('account#user-1|entitlement')).toMatchObject({ plan: 'lantern' });
+		await expectUntouchedAndWritable('user-1');
+		expect(lapseRecords()).toEqual([]);
+	});
+
+	it('a resubscription landing after the fence, before deletion begins, deletes nothing', async () => {
+		seedVault('user-1');
+		seedLapsed('user-1', iso(NOW - RETENTION - DAY));
+		db.hooks.afterWrite.set('put ops user-1#primary|usage#quota', () => resubscribe('user-1', NOW));
+		const summary = await sweep.runSweep(CONFIG, { nowMs: NOW });
+		expect(summary).toMatchObject({ purged: 0, cancelled: 1 });
+		await expectUntouchedAndWritable('user-1');
+	});
+
+	it('a resubscription after deletion began lets it finish, then the account syncs again', async () => {
+		seedVault('user-1');
+		seedLapsed('user-1', iso(NOW - RETENTION - DAY));
+		// First put is the fence, second the guarded start of deletion: resubscribe right after it.
+		db.hooks.afterWrite.set('put ops user-1#primary|usage#quota', async () => {
+			db.hooks.afterWrite.set('put ops user-1#primary|usage#quota', () =>
+				resubscribe('user-1', NOW),
+			);
+		});
+		const summary = await sweep.runSweep(CONFIG, { nowMs: NOW });
+		expect(summary).toMatchObject({ purged: 1, cancelled: 0 });
+		expect(vaultRows('user-1')).toEqual([]);
+		expect(vaultObjects('user-1')).toEqual([]);
+		expect(inFlight()).toEqual([]);
+		expect(await ensureVaultUsage('user-1#primary')).toMatchObject({
+			state: 'active',
+			operationCount: '0',
+		});
+	});
+
+	it('an interrupted purge is finished and its fence lifted after the account resubscribes', async () => {
+		seedVault('user-1', 5);
+		s3.pageSize = 3;
+		seedLapsed('user-1', iso(NOW - RETENTION - DAY));
+		let budget = 2;
+		const first = await sweep.runSweep(CONFIG, {
+			nowMs: NOW,
+			remainingMs: () => (budget-- > 0 ? 120_000 : 0),
+		});
+		expect(first).toMatchObject({ inProgress: 1, stoppedForTime: true });
+		await resubscribe('user-1', NOW + DAY / 2);
+		expect(lapseRecords()).toEqual([]); // the webhook cleared the lapse record
+		await expect(ensureVaultUsage('user-1#primary')).rejects.toThrow(/being removed/);
+
+		db.writes.length = 0;
+		const dry = await sweep.runSweep({ ...CONFIG, mode: 'dry-run' }, { nowMs: NOW + DAY });
+		expect(dry).toMatchObject({ inFlight: 1, fencesReleased: 0 });
+		expect(db.writes).toEqual([]);
+
+		const second = await sweep.runSweep(CONFIG, { nowMs: NOW + DAY });
+		expect(second).toMatchObject({ inFlight: 1, fencesReleased: 1, due: 0 });
+		// Deletion had begun, so it is finished rather than reopening a half-deleted copy.
+		expect(vaultRows('user-1')).toEqual([]);
+		expect(vaultObjects('user-1')).toEqual([]);
+		expect(inFlight()).toEqual([]);
+		expect(await ensureVaultUsage('user-1#primary')).toMatchObject({ state: 'active' });
+		expect(db.table('app').get('account#user-1|entitlement')).toMatchObject({ plan: 'lantern' });
+	});
+
+	it('a fence left before deletion began is lifted, deleting nothing, after a resubscription', async () => {
+		seedVault('user-1');
+		seedLapsed('user-1', iso(NOW - RETENTION - DAY));
+		// The run dies right after fencing (a timeout or fault before the guarded start).
+		db.hooks.afterWrite.set('put ops user-1#primary|usage#quota', async () => {
+			throw new Error('Task timed out');
+		});
+		await expect(sweep.runSweep(CONFIG, { nowMs: NOW })).rejects.toThrow(/timed out/);
+		expect(fence('user-1')).toMatchObject({ state: 'deleting', purgeReason: 'plan-lapsed' });
+		await resubscribe('user-1', NOW + DAY / 2);
+
+		const next = await sweep.runSweep(CONFIG, { nowMs: NOW + DAY });
+		expect(next).toMatchObject({ inFlight: 1, fencesReleased: 1, purged: 0 });
+		await expectUntouchedAndWritable('user-1');
+	});
+
+	it('resolves the fence when the lapse record survived the resubscription too', async () => {
+		seedVault('user-1', 5);
+		s3.pageSize = 3;
+		const lapsedAt = iso(NOW - RETENTION - DAY);
+		seedLapsed('user-1', lapsedAt);
+		let budget = 2;
+		await sweep.runSweep(CONFIG, { nowMs: NOW, remainingMs: () => (budget-- > 0 ? 120_000 : 0) });
+		await resubscribe('user-1', NOW + DAY / 2);
+		// The webhook's best-effort clear failed: the record is still there.
+		db.table('app').set(`cloud-lapse|${lapsedAt}#user-1`, {
+			pk: 'cloud-lapse',
+			sk: `${lapsedAt}#user-1`,
+			sub: 'user-1',
+			lapsedAt,
+		});
+		const next = await sweep.runSweep(CONFIG, { nowMs: NOW + DAY });
+		expect(next).toMatchObject({ fencesReleased: 1, decisions: { resubscribed: 1 } });
+		expect(fence('user-1')).toBeUndefined();
+		expect(lapseRecords()).toEqual([]);
+		expect(await ensureVaultUsage('user-1#primary')).toMatchObject({ state: 'active' });
+	});
+
+	it("never lifts or finishes an account deletion's fence", async () => {
+		seedVault('user-1');
+		db.table('ops').set('user-1#primary|usage#quota', {
+			vaultId: 'user-1#primary',
+			sk: 'usage#quota',
+			state: 'deleting',
+			storedBytes: '0',
+			operationCount: '0',
+		});
+		db.table('ops').set('cloud-lapse-purges|user-1', {
+			vaultId: 'cloud-lapse-purges',
+			sk: 'user-1',
+			sub: 'user-1',
+			lapsedAt: iso(NOW - RETENTION - DAY),
+		});
+		db.table('app').set('account#user-1|entitlement', {
+			pk: 'account#user-1',
+			sk: 'entitlement',
+			plan: 'hearth',
+			deletedAt: iso(NOW - DAY),
+		});
+		const summary = await sweep.runSweep(CONFIG, { nowMs: NOW });
+		expect(summary).toMatchObject({ inFlight: 1, fencesReleased: 0, purged: 0 });
+		expect(fence('user-1')).toMatchObject({ state: 'deleting' });
+		expect(fence('user-1')?.purgeReason).toBeUndefined();
+		expect(dataRows('user-1')).toHaveLength(5);
+		expect(inFlight()).toEqual([]);
 	});
 });
 

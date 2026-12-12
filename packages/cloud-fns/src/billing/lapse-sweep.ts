@@ -16,7 +16,12 @@
 //   • The lapse index is only a pointer. Before anything is deleted the entitlement row is re-read
 //     (strongly consistent) and must still be on the free plan, not deleted, and name the SAME
 //     lapse time; the time must be at least CLOUD_RETENTION_DAYS in the past. Anything else is
-//     skipped, and in enforce mode its stale record is dropped.
+//     skipped, and in enforce mode its stale record is dropped. The same condition is checked
+//     again, atomically, by the transaction that begins deletion (after the vault is fenced), so a
+//     resubscription that lands while the sweep works cancels the purge with nothing deleted.
+//   • Every run first resolves IN-FLIGHT purges (sync/vault-purge.ts): a purge still due is
+//     resumed; one whose lapse no longer applies (resubscribed, lapsed again, deleted) has its
+//     fence lifted, or its already-begun deletion finished, so a paid account is never left fenced.
 //   • More due accounts than `LAPSE_PURGE_MAX_ACCOUNTS` means something upstream is wrong (for
 //     example a bad price config downgrading everyone), so an enforce run deletes NOTHING and fails
 //     loudly (the Lambda-errors alarm) until an operator looks and raises the limit.
@@ -24,9 +29,15 @@
 //   • Only the account's primary vault, addressed from a validated account id, is ever touched.
 import type { Context } from 'aws-lambda';
 import { CLOUD_RETENTION_DAYS, CLOUD_RETENTION_MS } from '@dndtools/core';
-import { deleteItem, getItem, queryPartition } from '../lib/aws.ts';
-import { purgeLapsedVault, type LapsePurgeResult } from '../sync/vault-purge.ts';
-import { CLOUD_LAPSE_PK, rowHasPaidPlan } from './lapse.ts';
+import { deleteItem, getItem, queryPartition, type RowGuard } from '../lib/aws.ts';
+import {
+	LAPSE_PURGES_PK,
+	listInFlightLapsePurges,
+	purgeLapsedVault,
+	releaseLapseFence,
+	type LapsePurgeResult,
+} from '../sync/vault-purge.ts';
+import { CLOUD_LAPSE_PK, PAID_PLAN_IDS, cloudLapseSk, rowHasPaidPlan } from './lapse.ts';
 
 export type LapsePurgeMode = 'off' | 'dry-run' | 'enforce';
 
@@ -54,6 +65,12 @@ export interface SweepSummary {
 	refused?: 'too-many-due';
 	decisions: Partial<Record<Decision, number>>;
 	purged: number;
+	/** Purges called off because the lapse stopped applying before deletion began. */
+	cancelled: number;
+	/** In-flight purges found at the start of the run (normally 0, or 1 resuming). */
+	inFlight: number;
+	/** Lapse fences resolved for accounts the lapse no longer applies to. */
+	fencesReleased: number;
 	inProgress: number;
 	deferredToAccountDeletion: number;
 	wouldPurge: number;
@@ -112,6 +129,27 @@ export function decide(
 	return 'purge';
 }
 
+/**
+ * `decide`'s entitlement conditions as a DynamoDB condition on the entitlement row: still not
+ * deleted, still naming THIS lapse, still not on a paid plan. Deletion begins only in a
+ * transaction that checks it (sync/vault-purge.ts `purgeLapsedVault`).
+ */
+export function stillLapsedGuard(appTable: string, sub: string, lapsedAt: string): RowGuard {
+	const paid = PAID_PLAN_IDS.map((_, i) => `:paid${i}`);
+	return {
+		table: appTable,
+		key: { pk: `account#${sub}`, sk: 'entitlement' },
+		condition: {
+			expression: `attribute_not_exists(#deletedAt) AND #lapsedAt = :lapsedAt AND NOT (#plan IN (${paid.join(', ')}))`,
+			names: { '#deletedAt': 'deletedAt', '#lapsedAt': 'cloudLapsedAt', '#plan': 'plan' },
+			values: {
+				':lapsedAt': lapsedAt,
+				...Object.fromEntries(PAID_PLAN_IDS.map((plan, i) => [paid[i], plan])),
+			},
+		},
+	};
+}
+
 const short = (sub: string | undefined) => (sub ?? '').slice(0, 8);
 
 export async function runSweep(
@@ -130,6 +168,9 @@ export async function runSweep(
 		due: 0,
 		decisions: {},
 		purged: 0,
+		cancelled: 0,
+		inFlight: 0,
+		fencesReleased: 0,
 		inProgress: 0,
 		deferredToAccountDeletion: 0,
 		wouldPurge: 0,
@@ -143,8 +184,97 @@ export async function runSweep(
 	if (!config.appTable || !config.syncTable || !config.bucket)
 		throw new Error('lapse sweep is missing its table or bucket configuration');
 
-	// Everything that lapsed at or before the cutoff: `<lapsedAt>#<sub>` sorts by time, and '#' sorts
-	// below '￿', so the upper bound includes a lapse at exactly the cutoff (the 30-day boundary).
+	const hasTime = () => remainingMs() >= TIME_RESERVE_MS;
+	const dropRecord = async (record: Record<string, string>) => {
+		await deleteItem(config.appTable, { pk: CLOUD_LAPSE_PK, sk: record.sk! });
+		summary.recordsDropped += 1;
+	};
+	/** Purge one due account. Returns false when the run must stop (time budget spent). */
+	const purge = async (
+		sub: string,
+		record: Record<string, string>,
+		context: Record<string, unknown>,
+	): Promise<boolean> => {
+		const result: LapsePurgeResult = await purgeLapsedVault(
+			config.syncTable,
+			config.bucket,
+			sub,
+			record.lapsedAt!,
+			stillLapsedGuard(config.appTable, sub, record.lapsedAt!),
+			hasTime,
+		);
+		console.log('lapse sweep purge', { ...context, result: result.state, deleted: result.deleted });
+		if (result.state === 'in-progress') {
+			summary.inProgress += 1;
+			summary.stoppedForTime = true;
+			return false;
+		}
+		if (result.state === 'account-deletion-in-progress') {
+			// The account is being deleted; that flow finishes the purge and the next run drops this.
+			summary.deferredToAccountDeletion += 1;
+			return true;
+		}
+		// Purged, or cancelled because the lapse stopped applying first: either way the record goes.
+		if (result.state === 'cancelled') summary.cancelled += 1;
+		else summary.purged += 1;
+		await dropRecord(record);
+		return true;
+	};
+
+	// 1. In-flight purges. Each has a fence on its vault; its app-table lapse record may already be
+	//    gone (a resubscription clears it), so these are found from the sync table instead.
+	const inFlight = await listInFlightLapsePurges(config.syncTable, HARD_MAX_ACCOUNTS);
+	summary.inFlight = inFlight.length;
+	for (const marker of inFlight) {
+		if (!hasTime()) {
+			summary.stoppedForTime = true;
+			break;
+		}
+		const record: Record<string, string> = {
+			pk: CLOUD_LAPSE_PK,
+			sk: cloudLapseSk(marker.lapsedAt ?? '', marker.sub ?? ''),
+			sub: marker.sub ?? '',
+			lapsedAt: marker.lapsedAt ?? '',
+		};
+		const sub = SUB_RE.test(record.sub!) && marker.sk === record.sub ? record.sub! : '';
+		const entitlement = sub
+			? await getItem(config.appTable, { pk: `account#${sub}`, sk: 'entitlement' }, true)
+			: undefined;
+		const decision = sub ? decide(record, entitlement, nowMs) : 'invalid-record';
+		const context = { sub: short(record.sub), lapsedAt: record.lapsedAt, decision, mode };
+		console.log('lapse sweep found an in-flight purge', context);
+		if (mode !== 'enforce' || decision === 'not-due') continue;
+		if (decision === 'invalid-record') {
+			console.error('in-flight lapse purge record is malformed', context);
+			await deleteItem(config.syncTable, { vaultId: LAPSE_PURGES_PK, sk: marker.sk! });
+			continue;
+		}
+		if (decision === 'purge') {
+			if (!(await purge(sub, record, context))) break;
+			continue;
+		}
+		// The lapse no longer applies: lift the fence (or finish a deletion already begun).
+		const released = await releaseLapseFence(config.syncTable, config.bucket, sub, hasTime);
+		console.log('lapse sweep released an in-flight purge', {
+			...context,
+			result: released.state,
+			deleted: released.deleted,
+		});
+		if (released.state === 'in-progress') {
+			summary.inProgress += 1;
+			summary.stoppedForTime = true;
+			break;
+		}
+		if (released.state !== 'none') summary.fencesReleased += 1;
+	}
+	if (summary.stoppedForTime) {
+		console.log('lapse sweep finished', summary);
+		return summary;
+	}
+
+	// 2. Everything that lapsed at or before the cutoff: `<lapsedAt>#<sub>` sorts by time, and '#'
+	//    sorts below '￿', so the upper bound includes a lapse at exactly the cutoff (the
+	//    30-day boundary).
 	const due = await queryPartition(
 		config.appTable,
 		{ name: 'pk', value: CLOUD_LAPSE_PK },
@@ -165,11 +295,11 @@ export async function runSweep(
 	}
 
 	for (const record of due.slice(0, config.maxAccounts)) {
-		if (remainingMs() < TIME_RESERVE_MS) {
+		if (!hasTime()) {
 			summary.stoppedForTime = true;
 			break;
 		}
-		const sub = SUB_RE.test(record.sub ?? '') ? record.sub : '';
+		const sub = SUB_RE.test(record.sub ?? '') ? record.sub! : '';
 		const entitlement = sub
 			? await getItem(config.appTable, { pk: `account#${sub}`, sk: 'entitlement' }, true)
 			: undefined;
@@ -183,11 +313,9 @@ export async function runSweep(
 			continue;
 		}
 		if (decision !== 'purge') {
+			// Any fence this lapse left was resolved above from its in-flight record.
 			console.log('lapse record no longer applies', context);
-			if (mode === 'enforce') {
-				await deleteItem(config.appTable, { pk: CLOUD_LAPSE_PK, sk: record.sk });
-				summary.recordsDropped += 1;
-			}
+			if (mode === 'enforce') await dropRecord(record);
 			continue;
 		}
 		if (mode === 'dry-run') {
@@ -195,28 +323,7 @@ export async function runSweep(
 			console.log('lapse sweep WOULD delete this cloud copy (dry run)', context);
 			continue;
 		}
-
-		const result: LapsePurgeResult = await purgeLapsedVault(
-			config.syncTable,
-			config.bucket,
-			sub,
-			record.lapsedAt,
-			() => remainingMs() >= TIME_RESERVE_MS,
-		);
-		console.log('lapse sweep purge', { ...context, result: result.state, deleted: result.deleted });
-		if (result.state === 'in-progress') {
-			summary.inProgress += 1;
-			summary.stoppedForTime = true;
-			break;
-		}
-		if (result.state === 'account-deletion-in-progress') {
-			// The account is being deleted; that flow finishes the purge and the next run drops this.
-			summary.deferredToAccountDeletion += 1;
-			continue;
-		}
-		summary.purged += 1;
-		await deleteItem(config.appTable, { pk: CLOUD_LAPSE_PK, sk: record.sk });
-		summary.recordsDropped += 1;
+		if (!(await purge(sub, record, context))) break;
 	}
 	console.log('lapse sweep finished', summary);
 	return summary;

@@ -219,6 +219,81 @@ export async function transactQuotaWrite(
 	throw new Error('unreachable quota transaction retry state');
 }
 
+/** A condition on a row (possibly in another table of the same account and region). */
+export interface RowGuard {
+	table: string;
+	key: Record<string, string>;
+	condition: ConditionalWrite;
+}
+
+/**
+ * Conditional put that commits only while `guard` holds, in one TransactWriteItems (a
+ * ConditionCheck on the guard row plus the Put), so the guard row cannot change between the check
+ * and the write. Returns false when either condition failed (or the service gave no reason);
+ * callers re-read to tell which. Transaction conflicts are retried; AWS faults still throw.
+ */
+export async function guardedPut(
+	table: string,
+	obj: Record<string, string | number | undefined>,
+	condition: ConditionalWrite,
+	guard: RowGuard,
+): Promise<boolean> {
+	const command = new TransactWriteItemsCommand({
+		ClientRequestToken: randomUUID(),
+		TransactItems: [
+			{
+				ConditionCheck: {
+					TableName: guard.table,
+					Key: toItem(guard.key),
+					ConditionExpression: guard.condition.expression,
+					ExpressionAttributeNames: guard.condition.names,
+					ExpressionAttributeValues: guard.condition.values
+						? toItem(guard.condition.values)
+						: undefined,
+				},
+			},
+			{
+				Put: {
+					TableName: table,
+					Item: toItem(obj),
+					ConditionExpression: condition.expression,
+					ExpressionAttributeNames: condition.names,
+					ExpressionAttributeValues: condition.values ? toItem(condition.values) : undefined,
+				},
+			},
+		],
+	});
+	for (let attempt = 0; attempt < 4; attempt += 1) {
+		try {
+			await ddb.send(command);
+			return true;
+		} catch (error) {
+			const isCanceled =
+				error instanceof TransactionCanceledException ||
+				(error as { name?: string })?.name === 'TransactionCanceledException';
+			const reasons = isCanceled
+				? ((error as TransactionCanceledException).CancellationReasons ?? [])
+				: [];
+			const hasTransactionConflict =
+				(error as { name?: string })?.name === 'TransactionConflictException' ||
+				reasons.some((reason) => reason.Code === 'TransactionConflict');
+			if (hasTransactionConflict && attempt < 3) {
+				await new Promise((resolve) => setTimeout(resolve, 10 * 2 ** attempt + Math.random() * 10));
+				continue;
+			}
+			if (!isCanceled) throw error;
+			if (
+				reasons.some(
+					(reason) => reason.Code && !['None', 'ConditionalCheckFailed'].includes(reason.Code),
+				)
+			)
+				throw error;
+			return false;
+		}
+	}
+	throw new Error('unreachable guarded put retry state');
+}
+
 /** Atomically consume one slot from a fixed-window counter. */
 export async function incrementCounterBelow(
 	table: string,
