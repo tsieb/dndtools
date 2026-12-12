@@ -1,4 +1,5 @@
 import { usePlanCards } from './usePlanCards';
+import { PlanFeatureLine } from './PlanFeatureLine';
 import { Button, Icon } from '../../ds';
 import { T } from '../../app/screen-kit';
 import { useI18n } from '../../i18n';
@@ -129,9 +130,13 @@ export function PlanCards({
 						</div>
 						<div style={{ height: T.space.one, background: T.bd }} />
 						<div style={{ display: 'flex', flexDirection: 'column', gap: T.space.two, flex: 1 }}>
-							{pl.features.map((f: string) => (
-								<span
-									key={f}
+							{pl.items.map((item) => (
+								<PlanFeatureLine
+									key={item.label}
+									item={item}
+									iconSize={13}
+									iconColor={pl.cloud ? T.acc : T.ter}
+									iconStyle={{ marginTop: T.space.one }}
 									style={{
 										display: 'flex',
 										alignItems: 'flex-start',
@@ -139,12 +144,7 @@ export function PlanCards({
 										font: `var(--text-sm)/1.45 ${T.sans}`,
 										color: T.sub,
 									}}
-								>
-									<span style={{ marginTop: T.space.one }}>
-										<Icon name="check" size={13} color={pl.cloud ? T.acc : T.ter} />
-									</span>
-									{f}
-								</span>
+								/>
 							))}
 						</div>
 						{/* CTA. Live billing (ADR-027): a paid card starts Stripe Checkout, or — once

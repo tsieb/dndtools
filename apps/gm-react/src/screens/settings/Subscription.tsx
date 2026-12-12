@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Icon, Toaster } from '../../ds';
 import { Panel, T } from '../../app/screen-kit';
 import { useI18n } from '../../i18n';
-import { PLAN_CARDS, useEntitlements } from '../../cloud/entitlements';
+import { useEntitlements } from '../../cloud/entitlements';
+import { usePlanCards } from '../upgrade/usePlanCards';
+import { PlanFeatureLine } from '../upgrade/PlanFeatureLine';
 import { CloudOfflineNotice, useCloudActions } from '../../cloud/offline';
 import {
 	billingConfigured,
@@ -29,10 +31,12 @@ export function SettingsSubscription() {
 	// work perfectly offline — gating them would be theatre, and would hide a screen that honestly
 	// shows the last-known plan from cache.
 	const cloudActions = useCloudActions('cloud.offline.billing');
-	const current = PLAN_CARDS.find((p) => p.id === ent.plan) ?? PLAN_CARDS[0];
+	// The same translated, release-honest cards as Plans & cloud (coming-soon lines are marked).
+	const plans = usePlanCards();
+	const current = plans.find((p) => p.id === ent.plan) ?? plans[0];
 	// One gold action per region: the recommended plan when it is an upgrade, else the first plan
 	// above the current one. Every other card's action stays secondary.
-	const upgrades = PLAN_CARDS.filter((p) => p.cloud && p.price > (current.price || 0));
+	const upgrades = plans.filter((p) => p.cloud && p.price > (current.price || 0));
 	const primaryPlanId = (upgrades.find((p) => p.popular) ?? upgrades[0])?.id ?? null;
 	const live = billingConfigured(ent);
 	const checkoutMode = canStartCheckout(ent);
@@ -236,7 +240,7 @@ export function SettingsSubscription() {
 								gap: T.space.four,
 							}}
 						>
-							{PLAN_CARDS.map((pl) => {
+							{plans.map((pl) => {
 								const on = pl.id === ent.plan;
 								return (
 									<div
@@ -297,9 +301,13 @@ export function SettingsSubscription() {
 												flex: 1,
 											}}
 										>
-											{pl.features.map((f: string) => (
-												<span
-													key={f}
+											{pl.items.map((item) => (
+												<PlanFeatureLine
+													key={item.label}
+													item={item}
+													iconSize={12}
+													iconColor={pl.cloud ? T.acc : T.ter}
+													iconStyle={{ marginTop: T.space.half }}
 													style={{
 														display: 'flex',
 														alignItems: 'flex-start',
@@ -307,12 +315,7 @@ export function SettingsSubscription() {
 														font: `var(--text-xs)/1.4 ${T.sans}`,
 														color: T.sub,
 													}}
-												>
-													<span style={{ marginTop: T.space.half }}>
-														<Icon name="check" size={12} color={pl.cloud ? T.acc : T.ter} />
-													</span>
-													{f}
-												</span>
+												/>
 											))}
 										</div>
 										{on ? (

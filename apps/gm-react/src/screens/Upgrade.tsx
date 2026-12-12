@@ -10,6 +10,7 @@ import { PlanStatus } from './upgrade/PlanStatus';
 import { PlanCards } from './upgrade/PlanCards';
 import { PlanComparison } from './upgrade/PlanComparison';
 import { LegalLinks } from './legal/LegalLinks';
+import { isComingSoon } from '../app/releaseScope';
 import { useEntitlements, type PlanCard, type PlanId } from '../cloud/entitlements';
 import {
 	billingConfigured,
@@ -82,6 +83,8 @@ function PlansAndCloud() {
 	const subscribed = liveBilling && ent.billing?.active === true;
 	const planChangesUnavailable =
 		!liveBilling && ent.serverBacked && !ent.loading && !ent.canChangePlan;
+	// Campaign publishing ships with public wikis; until then the intro must not sell it.
+	const publishingSoon = isComingSoon('publicWiki');
 
 	// Coming back from Stripe: `?checkout=success` → poll entitlements until the webhook has
 	// written the plan (or give up honestly); `?checkout=cancelled` → say so, nothing charged.
@@ -216,10 +219,10 @@ function PlansAndCloud() {
 				</h2>
 				<p style={{ font: `var(--text-sm)/1.7 ${T.sans}`, color: T.sub, marginTop: T.space.three }}>
 					{liveBilling
-						? t('upgrade.whyLive')
+						? t(publishingSoon ? 'upgrade.whyLiveSoon' : 'upgrade.whyLive')
 						: planChangesUnavailable
 							? t('upgrade.whyUnavailable')
-							: t('upgrade.whyPreview')}
+							: t(publishingSoon ? 'upgrade.whyPreviewSoon' : 'upgrade.whyPreview')}
 				</p>
 				{liveBilling && ent.billing && !ent.billing.livemode && (
 					<span
@@ -428,7 +431,7 @@ function PlansAndCloud() {
 					) : (
 						<>
 							<strong style={{ color: T.ink }}>{t('upgrade.note.previewLead')}</strong>{' '}
-							{t('upgrade.note.previewBody')}
+							{t(publishingSoon ? 'upgrade.note.previewBodySoon' : 'upgrade.note.previewBody')}
 						</>
 					)}
 				</div>
