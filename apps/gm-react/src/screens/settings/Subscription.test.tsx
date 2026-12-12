@@ -380,4 +380,19 @@ describe('release build: plan preview cards', () => {
 		expect(container.textContent).toContain('Encrypted off-device backup');
 		expect(container.textContent).not.toContain('larger tables');
 	});
+
+	it('on Android the read-only plan line is the release-honest one, with no plans or prices', async () => {
+		mocks.runtimeKind = 'android';
+		await mount(ent({ plan: 'beacon', billing: subscribedStatus() }));
+		// Google Play keeps the plan status read-only; the coming-soon marking still applies to the
+		// one features line it shows, so a Beacon subscriber is not told publishing works today.
+		expect(container.textContent).toContain('Beacon');
+		expect(container.textContent).toContain('publishing coming soon');
+		expect(container.textContent).not.toContain('Publishing and more');
+		expect(phaseLine()).toBe(`Renews on ${periodEndText}.`);
+		expect(container.textContent).not.toMatch(/\$\d/);
+		expect(container.querySelectorAll('[data-coming-soon="true"]')).toHaveLength(0);
+		expect(container.textContent).not.toContain('Lantern');
+		expect(container.querySelectorAll('button')).toHaveLength(0);
+	});
 });
