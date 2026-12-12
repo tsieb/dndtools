@@ -479,9 +479,10 @@ const CONTENTS: CSSProperties = { display: 'contents' };
  * own close affordance (a BackBar, a Cancel); closing it gives the list the full width back.
  *
  * With `detailKey` — the detail is something the user OPENED (a route id, an editor) — opening or
- * switching moves focus into the pane and scrolls it to the top, and closing returns focus to the
- * control that opened it. Omit it for a detail that is simply always shown (Atlas's selected map),
- * where following the selection would pull focus out of the list on every pick.
+ * switching moves focus into the pane and scrolls it to the top (unless the detail focused a field
+ * of its own, like a new note's body), and closing returns focus to the control that opened it.
+ * Omit it for a detail that is always shown (Atlas's selected map), where following the selection
+ * would pull focus out of the list on every pick.
  *
  * Not split (desktop, phone, a narrow rail window): the open detail replaces the list as a full page,
  * exactly as these screens always behaved — the wrappers below collapse to `display:contents`, so the
@@ -511,6 +512,13 @@ export function ListDetail({
 	const detailRef = useRef<HTMLElement>(null);
 	const openerRef = useRef<HTMLElement | null>(null);
 	const shownKey = useRef(detailKey ?? null);
+	// Focus when this detail was asked for, read in render: by the effect, a field may have autoFocused.
+	const renderedKey = useRef(detailKey ?? null);
+	const focusAtOpen = useRef<Element | null>(null);
+	if (renderedKey.current !== (detailKey ?? null)) {
+		renderedKey.current = detailKey ?? null;
+		focusAtOpen.current = typeof document === 'undefined' ? null : document.activeElement;
+	}
 
 	useEffect(() => {
 		if (detailKey === undefined) return;
@@ -519,13 +527,16 @@ export function ListDetail({
 		if (!split || previous === detailKey) return;
 		const pane = detailRef.current;
 		if (detailKey !== null) {
+			const active = document.activeElement;
+			// FRICTIONLESS M5: the detail focused where the user works next (a new note's body); keep it.
+			const claimed = !!pane && active !== pane && pane.contains(active);
 			// Remember the list control that opened it — but not a link followed from INSIDE the pane
 			// (a backlink), which should hand focus back to the original opener on close.
-			const active = document.activeElement;
-			if (active instanceof HTMLElement && active !== document.body && !pane?.contains(active)) {
-				openerRef.current = active;
+			const opener = claimed ? focusAtOpen.current : active;
+			if (opener instanceof HTMLElement && opener !== document.body && !pane?.contains(opener)) {
+				openerRef.current = opener;
 			}
-			if (pane) {
+			if (pane && !claimed) {
 				pane.scrollTop = 0;
 				pane.focus({ preventScroll: true });
 			}
