@@ -41,6 +41,26 @@ v1 document-editor have been removed; that application's last state is preserved
   region, so moving by region no longer skips it.
 - The Command Center now says "screen" like the rest of the app: its section is Screens, and its
   buttons read New screen, Open screen and Enter screen.
+- On a phone, Help now sits in the top bar, where it is on tablets and desktops, instead of taking
+  a row above the tab bar, so every screen has more room.
+- On a phone, small text such as the tab labels, the "Session live" strip and the details on
+  character cards, sheets and the companion is never smaller than 12 pixels. Tablets and desktops
+  are unchanged.
+- On a narrow screen, a row of tabs, such as Story's or Characters', stays on one line and scrolls
+  sideways instead of breaking onto two lines. The arrow keys still reach every tab, and a faded
+  edge shows when there are more.
+- On a phone, the Player view's character bar lines up with the rest of the page, and Short rest,
+  Long rest and Inspiration sit on their own row under the name.
+- When the notes list stays beside an open note, a new note lets you type straight away instead of
+  waiting for a tap on its text, and closing it takes you back to where you started.
+- On a touch screen such as a tablet's browser, the controls for editing a screen (Pin, details,
+  Undo, Redo, resize, Flow or Canvas and the inspector's Close) and the companion's dice mode and
+  modifier buttons are large enough to tap easily.
+- Story's NPCs tab keeps its New NPC button once the campaign has an NPC, as Quests and Factions
+  do.
+- In Characters, picking Party, NPCs or Bestiary when the campaign has none of that kind now says
+  so and points you back to All, instead of saying nothing matches a filter. The GM also gets a
+  button there to create one.
 - The Android app can sign in, back up to the cloud and play online with a cloud plan.
 - The desktop app can now reach cloud backup and the other cloud features after you sign in;
   Lamplight's servers had been turning its requests away.
