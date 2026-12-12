@@ -272,10 +272,14 @@ Resources:
       CorsConfiguration:
         # Literal list, conditioned per element — see the note in infra/app-api/template.yaml.
         # An !If wrapping the whole list silently produces an API with no CORS whatsoever.
-        # No 'dndtools://app' — API Gateway rejects custom-scheme origins; see app-api's note.
+        # 'https://localhost' is the Android (Capacitor) WebView origin in every stage; bearer-token
+        # auth with no credentials mode makes it safe to list. No 'dndtools://app': API Gateway
+        # rejects custom-scheme origins, so Electron answers CORS in its main process. See the note
+        # in infra/app-api/template.yaml; tests/unit/cloud-cors-origins.test.ts pins both lists.
         AllowOrigins:
           - !If [IsProd, !Ref 'AWS::NoValue', 'http://localhost:5273']
           - !If [IsProd, !Ref 'AWS::NoValue', 'http://localhost:4273']
+          - 'https://localhost'
           - !Ref WebOrigin
         AllowHeaders:
           - authorization

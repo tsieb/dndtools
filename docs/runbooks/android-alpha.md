@@ -1,8 +1,8 @@
 # Android: Build, Sign, Install, Accept
 
 The tracked Capacitor project is `apps/gm-react/android` (`com.dndtools.gm`). Google Play is the
-store target (RC-PLT-2.3; the owner's steps are in RC_ROADMAP §24); iOS is out of scope
-([ADR-038](../adr/038-ios-platform-strategy.md)). Design and boundaries:
+store target (RC-PLT-2.3; the owner's steps are in RC_ROADMAP §24, and the Google Play build is §6);
+iOS is out of scope ([ADR-038](../adr/038-ios-platform-strategy.md)). Design and boundaries:
 [`../architecture/PLATFORMS.md`](../architecture/PLATFORMS.md).
 
 ## 1. Toolchain
@@ -116,7 +116,53 @@ a plugin update adds another. Without
 trusted cloud coordinates the account, backup, and relay controls fail closed and local play works
 offline.
 
-## 6. API 36 acceptance
+## 6. The Google Play build (production cloud)
+
+The Play build is the same APK/AAB built with the trusted production cloud coordinates, so it has
+sign-in, E2EE cloud backup and online play for accounts with a plan, and the production legal
+identity in Settings > About (no `[LEGAL ...]` placeholders). It sells nothing: plans are bought on
+the web, and the Android build names no outside purchase.
+
+**Build it.** Dispatch `release.yml` for an existing tag with either channel `production` (also
+signs the desktop installers, so it needs every `desktop-release` signing secret) or channel
+`preview`/`rc` with **android_cloud** ticked (desktop installers stay unsigned and local-first).
+Tag pushes never build a cloud Android package. Either dispatch runs the
+`production-cloud-config` job in the protected `production` environment, so it waits for that
+approval as well as the `desktop-release` one. The job assumes `AWS_PROD_DEPLOY_ROLE_ARN` (the role
+`promote-production.yml` uses; its trust is the `production` environment, so nothing new is
+needed), reads only the `/dndtools/prod/*` SSM coordinates with `pull-cloud-env.mjs prod`,
+validates them, and hands them to the Android build as a one-day artifact. The Android build then
+requires `VITE_CLOUD_STAGE=prod`, builds and syncs Capacitor, checks that the bundle carries exactly
+those cloud origins, and runs `check-legal-placeholders.mjs` on both `dist` and the synced
+`android/app/src/main/assets/public`; any failure stops the release. Promote production
+(`promote-production.yml`) with a tag that has the CORS change below before shipping a cloud build.
+
+Locally: `node apps/gm-react/scripts/pull-cloud-env.mjs prod` (needs the `dndtools` profile with
+read access to production SSM), then `pnpm --filter @dndtools/gm-react android:sync` and the signed
+build in §3. Delete `apps/gm-react/.env.local` afterwards so later local builds stay local-first.
+
+**Why cloud calls work from the WebView.** Capacitor serves the renderer from `https://localhost`
+(`androidScheme: 'https'`, default hostname), and the WebView enforces CORS like any browser. The
+sync API and app API therefore list `https://localhost` in `AllowOrigins` in every stage
+(`infra/sync-api/template.yaml`, `infra/app-api/template.yaml`; pinned by
+`tests/unit/cloud-cors-origins.test.ts`). This grants nothing to other local pages: both APIs take
+a bearer token in the `Authorization` header, never a cookie, and credentials are never allowed.
+Sign-in needs no change: the app talks to Cognito directly with SRP (Cognito answers CORS for any
+origin), and the hosted UI and its callback URLs are not used. Signaling is a WebSocket, which CORS
+does not cover. Two things must not change: the Capacitor hostname (the IndexedDB vault is keyed to
+`https://localhost`, so a new hostname orphans every installed vault) and native HTTP
+(`CapacitorHttp` would reroute every `fetch`, AI streaming included, around the WebView). The
+packaged desktop renderer (`dndtools://app`) cannot be listed because API Gateway rejects
+custom-scheme origins; its main process answers CORS for exactly the two API origins in the build
+instead (`apps/gm-react/electron/cloud-cors.cjs`).
+
+**Check a cloud build on a device before the closed test.** After a production promotion that
+includes the CORS change: install the cloud APK, sign in with a test account that has a plan, make
+a change, run a backup, restore it on a second device or the web, create and redeem an invite, and
+host and join an online session. In `chrome://inspect` (debug build only) a CORS failure shows as
+`blocked by CORS policy` on the sync or app API.
+
+## 7. API 36 acceptance
 
 Before publishing, run the signed APK on a clean API 36 emulator and keep the logs. Cover: fresh,
 cold, and offline launch and every primary route; compact portrait, short landscape, tablet, split
