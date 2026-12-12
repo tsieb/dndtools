@@ -1,4 +1,5 @@
 import { usePlanCards } from './usePlanCards';
+import { PlanFeatureLine } from './PlanFeatureLine';
 import type { ReactNode } from 'react';
 import { Button, Dialog, Icon } from '../../ds';
 import { T } from '../../app/screen-kit';
@@ -132,9 +133,13 @@ export function ChangePlanDialog({
 				</span>
 			</div>
 			<div style={{ display: 'flex', flexDirection: 'column', gap: T.space.two }}>
-				{target.features.map((f: string) => (
-					<span
-						key={f}
+				{target.items.map((item) => (
+					<PlanFeatureLine
+						key={item.label}
+						item={item}
+						iconSize={13}
+						iconColor={T.acc}
+						iconStyle={{ display: 'inline-flex' }}
 						style={{
 							display: 'flex',
 							alignItems: 'center',
@@ -142,10 +147,7 @@ export function ChangePlanDialog({
 							font: `var(--text-sm) ${T.sans}`,
 							color: T.sub,
 						}}
-					>
-						<Icon name="check" size={13} color={T.acc} />
-						{f}
-					</span>
+					/>
 				))}
 			</div>
 			{losesCloud && (
@@ -259,9 +261,13 @@ export function CheckoutDialog({
 				<span style={{ font: `var(--text-sm) ${T.sans}`, color: T.ter }}>{per}</span>
 			</div>
 			<div style={{ display: 'flex', flexDirection: 'column', gap: T.space.two }}>
-				{target.features.map((f: string) => (
-					<span
-						key={f}
+				{target.items.map((item) => (
+					<PlanFeatureLine
+						key={item.label}
+						item={item}
+						iconSize={13}
+						iconColor={T.acc}
+						iconStyle={{ display: 'inline-flex' }}
 						style={{
 							display: 'flex',
 							alignItems: 'center',
@@ -269,10 +275,7 @@ export function CheckoutDialog({
 							font: `var(--text-sm) ${T.sans}`,
 							color: T.sub,
 						}}
-					>
-						<Icon name="check" size={13} color={T.acc} />
-						{f}
-					</span>
+					/>
 				))}
 			</div>
 			<div

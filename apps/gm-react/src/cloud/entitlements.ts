@@ -86,7 +86,8 @@ export const PLAN_CARDS: PlanCard[] = [
 		cloud: false,
 		features: [
 			'On-device campaign vault',
-			'All table tools, maps & fog',
+			'All table tools',
+			'Map builder & fog of war',
 			'Manual and nearby-device play',
 			'Bring-your-own AI assistant',
 			'Browse community modules',
@@ -110,7 +111,7 @@ export const PLAN_CARDS: PlanCard[] = [
 	{
 		id: 'beacon',
 		name: 'Beacon',
-		tagline: 'Publishing and larger tables',
+		tagline: 'Publishing and more co-DM seats',
 		price: 15,
 		cloud: true,
 		features: [

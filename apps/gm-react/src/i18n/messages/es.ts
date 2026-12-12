@@ -5589,7 +5589,9 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'upgrade.dialog.transition': '{from} → {to}',
 	'upgrade.planCopy.localFirst': 'Local, gratis para siempre',
 	'upgrade.planCopy.vault': 'Bóveda de campaña en tu dispositivo',
-	'upgrade.planCopy.tableTools': 'Todas las herramientas de mesa, mapas y niebla',
+	'upgrade.planCopy.tableTools': 'Todas las herramientas de mesa',
+	'upgrade.planCopy.mapsFog': 'Editor de mapas y niebla de guerra',
+	'upgrade.planCopy.mapBuilderSoon': 'Editor de mapas próximamente',
 	'upgrade.planCopy.nearbyPlay': 'Juego manual y con dispositivos cercanos',
 	'upgrade.planCopy.ownAssistant': 'Conecta tu propio asistente de IA',
 	'upgrade.planCopy.community': 'Explora módulos de la comunidad',
@@ -5598,7 +5600,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'upgrade.planCopy.restore': 'Restauración manual con la misma clave de bóveda',
 	'upgrade.planCopy.remotePlay': 'Juego remoto por internet',
 	'upgrade.planCopy.oneCoDm': '1 plaza de Co-{gm}',
-	'upgrade.planCopy.publishing': 'Publicación y mesas más grandes',
+	'upgrade.planCopy.publishing': 'Publicación y más plazas de Co-{gm}',
+	'upgrade.planCopy.publishingSoon': 'Más plazas de Co-{gm}; publicación próximamente',
 	'upgrade.planCopy.includesLantern': 'Todo lo incluido en Lantern',
 	'upgrade.planCopy.threeCoDms': '3 plazas de Co-{gm}',
 	'upgrade.planCopy.publicWikis': 'Publica wikis de campaña',
@@ -5628,6 +5631,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'El juego local sigue siendo gratis. Los planes de nube están en vista previa.',
 	'upgrade.whyPreview':
 		'Lamplight mantiene gratis tu campaña local y las herramientas básicas de mesa. Lantern y Beacon son vistas previas sin coste de servicios alojados opcionales: copia cifrada fuera del dispositivo, juego por internet y publicación de campañas. La disponibilidad depende de esta versión y de este dispositivo.',
+	'upgrade.whyPreviewSoon':
+		'Lamplight mantiene gratis tu campaña local y las herramientas básicas de mesa. Lantern y Beacon son vistas previas sin coste de servicios alojados opcionales: copia cifrada fuera del dispositivo y juego por internet; la publicación de campañas llegará pronto. La disponibilidad depende de esta versión y de este dispositivo.',
 	'upgrade.whyUnavailable':
 		'Lamplight mantiene gratis tu campaña local y las herramientas básicas de mesa. Lantern y Beacon describen servicios alojados previstos, pero esta versión no puede activar un plan de nube de pago ni cobrar.',
 	'upgrade.signInNudge':
@@ -5645,6 +5650,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'upgrade.note.previewLead': 'El acceso en vista previa es gratis.',
 	'upgrade.note.previewBody':
 		'Los precios indicados son precios de lanzamiento previstos para servicios alojados como la copia cifrada, el juego por internet y la publicación. No se pide ninguna tarjeta durante la vista previa y tus bóvedas locales nunca dependen de un plan de nube.',
+	'upgrade.note.previewBodySoon':
+		'Los precios indicados son precios de lanzamiento previstos para servicios alojados como la copia cifrada y el juego por internet; la publicación llegará pronto. No se pide ninguna tarjeta durante la vista previa y tus bóvedas locales nunca dependen de un plan de nube.',
 	'upgrade.matrix.region': 'Comparación de funciones por plan',
 	'upgrade.matrix.title': 'Comparar todas las funciones',
 	'upgrade.matrix.cache':
@@ -5661,6 +5668,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'El juego local sigue siendo gratis. Los planes de nube ya están disponibles.',
 	'upgrade.whyLive':
 		'Lamplight mantiene gratis tu campaña local y las herramientas básicas de mesa. Lantern y Beacon añaden servicios alojados opcionales: copia cifrada fuera del dispositivo, juego por internet y publicación de campañas. Los pagos los gestiona Stripe en sus páginas seguras.',
+	'upgrade.whyLiveSoon':
+		'Lamplight mantiene gratis tu campaña local y las herramientas básicas de mesa. Lantern y Beacon añaden servicios alojados opcionales: copia cifrada fuera del dispositivo y juego por internet; la publicación de campañas llegará pronto. Los pagos los gestiona Stripe en sus páginas seguras.',
 	'upgrade.subscribeTo': 'Suscribirse a {plan}',
 	'upgrade.manageBilling': 'Gestionar facturación',
 	'upgrade.subscribeOnWeb': 'Suscríbete en {host}',

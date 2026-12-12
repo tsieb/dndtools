@@ -357,3 +357,27 @@ describe('no billing configured', () => {
 		expect(named('View plan')).toHaveLength(2);
 	});
 });
+
+describe('release build: plan preview cards', () => {
+	beforeEach(() => {
+		vi.stubEnv('VITE_COMING_SOON', '1');
+	});
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it('uses the translated plan cards and marks the coming-soon lines', async () => {
+		await mount(lanternSubscriber());
+		const marked = [...container.querySelectorAll('[data-coming-soon="true"]')].map(
+			(el) => el.textContent,
+		);
+		expect(marked).toEqual([
+			'Map builder & fog of war Coming soon',
+			'Browse community modules Coming soon',
+			'Publish public campaign wikis Coming soon',
+			'Campaign publishing controls Coming soon',
+		]);
+		expect(container.textContent).toContain('Encrypted off-device backup');
+		expect(container.textContent).not.toContain('larger tables');
+	});
+});

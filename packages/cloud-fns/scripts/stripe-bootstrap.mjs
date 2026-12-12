@@ -26,6 +26,7 @@
 // touches the repo, a file, or stdout.
 import Stripe from 'stripe';
 import { SSMClient, GetParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm';
+import { INTERVALS, PLANS, PRODUCT_TAX_CODE } from './stripe-catalogue.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const STAGE = args.stage;
@@ -46,25 +47,7 @@ if (LIVE !== (STAGE === 'prod') && !args['allow-mode-mismatch'])
 	);
 
 // --- the catalogue (keep in step with PLAN_CARDS in apps/gm-react/src/cloud/entitlements.ts) ---
-// Stripe product tax code. New Stripe accounts have "Managed Payments" on by default, which
-// REFUSES a Checkout line item whose product has no tax code; Stripe Tax also keys on it.
-// txcd_10103001 = "Software as a service (SaaS) — personal use" (a consumer subscription).
-const PRODUCT_TAX_CODE = 'txcd_10103001';
-const PLANS = {
-	lantern: {
-		name: 'Lamplight Lantern',
-		description: 'Encrypted off-device backup, internet remote play, 1 co-DM seat.',
-		month: 700,
-		year: 7000,
-	},
-	beacon: {
-		name: 'Lamplight Beacon',
-		description: 'Everything in Lantern, 3 co-DM seats, public campaign wikis and publishing.',
-		month: 1500,
-		year: 15000,
-	},
-};
-const INTERVALS = ['month', 'year'];
+// Products, prices and tax code live in ./stripe-catalogue.mjs (a test holds them to the cards).
 const WEBHOOK_EVENTS = [
 	'checkout.session.completed',
 	'customer.subscription.created',
@@ -107,6 +90,12 @@ for (const [id, spec] of Object.entries(PLANS)) {
 		if (taxCode !== PRODUCT_TAX_CODE) {
 			plan(`set tax code ${PRODUCT_TAX_CODE} on product ${id}`);
 			if (!DRY_RUN) await stripe.products.update(found.data[0].id, { tax_code: PRODUCT_TAX_CODE });
+		}
+		// The description shows on Checkout and invoices: keep it in step with the catalogue.
+		if (found.data[0].description !== spec.description) {
+			plan(`update description of product ${id}`);
+			if (!DRY_RUN)
+				await stripe.products.update(found.data[0].id, { description: spec.description });
 		}
 		log(`product ${id}: ${found.data[0].id} (exists)`);
 	} else {

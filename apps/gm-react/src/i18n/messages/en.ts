@@ -5547,7 +5547,9 @@ export const en = {
 	'upgrade.dialog.transition': '{from} → {to}',
 	'upgrade.planCopy.localFirst': 'Local-first, forever free',
 	'upgrade.planCopy.vault': 'On-device campaign vault',
-	'upgrade.planCopy.tableTools': 'All table tools, maps & fog',
+	'upgrade.planCopy.tableTools': 'All table tools',
+	'upgrade.planCopy.mapsFog': 'Map builder & fog of war',
+	'upgrade.planCopy.mapBuilderSoon': 'Map builder coming soon',
 	'upgrade.planCopy.nearbyPlay': 'Manual and nearby-device play',
 	'upgrade.planCopy.ownAssistant': 'Bring-your-own AI assistant',
 	'upgrade.planCopy.community': 'Browse community modules',
@@ -5556,7 +5558,8 @@ export const en = {
 	'upgrade.planCopy.restore': 'Manual restore with the same vault key',
 	'upgrade.planCopy.remotePlay': 'Internet remote play',
 	'upgrade.planCopy.oneCoDm': '1 Co-{gm} seat',
-	'upgrade.planCopy.publishing': 'Publishing and larger tables',
+	'upgrade.planCopy.publishing': 'Publishing and more Co-{gm} seats',
+	'upgrade.planCopy.publishingSoon': 'More Co-{gm} seats; publishing coming soon',
 	'upgrade.planCopy.includesLantern': 'Everything in Lantern',
 	'upgrade.planCopy.threeCoDms': '3 Co-{gm} seats',
 	'upgrade.planCopy.publicWikis': 'Publish public campaign wikis',
@@ -5583,6 +5586,8 @@ export const en = {
 	'upgrade.headingPreview': 'Local play stays free. Cloud plans are in preview.',
 	'upgrade.whyPreview':
 		'Lamplight keeps your local campaign and core table tools available for free. Lantern and Beacon are no-charge previews of optional hosted services: encrypted off-device backup, internet play, and campaign publishing. Availability depends on this build and device.',
+	'upgrade.whyPreviewSoon':
+		'Lamplight keeps your local campaign and core table tools available for free. Lantern and Beacon are no-charge previews of optional hosted services: encrypted off-device backup and internet play, with campaign publishing coming soon. Availability depends on this build and device.',
 	'upgrade.whyUnavailable':
 		'Lamplight keeps your local campaign and core table tools available for free. Lantern and Beacon describe planned hosted services, but this release cannot activate a paid cloud plan or take payment.',
 	'upgrade.signInNudge':
@@ -5600,6 +5605,8 @@ export const en = {
 	'upgrade.note.previewLead': 'Preview access is free.',
 	'upgrade.note.previewBody':
 		'The listed prices are planned launch prices for hosted services such as encrypted backup, internet play, and publishing. No card is requested during the preview, and your local vaults never depend on a cloud plan.',
+	'upgrade.note.previewBodySoon':
+		'The listed prices are planned launch prices for hosted services such as encrypted backup and internet play; publishing is coming soon. No card is requested during the preview, and your local vaults never depend on a cloud plan.',
 	'upgrade.matrix.region': 'Plan feature comparison',
 	'upgrade.matrix.title': 'Compare every feature',
 	'upgrade.matrix.cache': 'Showing the last plan details saved for this account (offline).',
@@ -5613,6 +5620,8 @@ export const en = {
 	'upgrade.headingLive': 'Local play stays free. Cloud plans are available.',
 	'upgrade.whyLive':
 		'Lamplight keeps your local campaign and core table tools available for free. Lantern and Beacon add optional hosted services: encrypted off-device backup, internet play, and campaign publishing. Payments are handled by Stripe on its secure pages.',
+	'upgrade.whyLiveSoon':
+		'Lamplight keeps your local campaign and core table tools available for free. Lantern and Beacon add optional hosted services: encrypted off-device backup and internet play, with campaign publishing coming soon. Payments are handled by Stripe on its secure pages.',
 	'upgrade.subscribeTo': 'Subscribe to {plan}',
 	'upgrade.manageBilling': 'Manage billing',
 	'upgrade.subscribeOnWeb': 'Subscribe at {host}',

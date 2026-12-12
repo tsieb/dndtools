@@ -1,8 +1,17 @@
-import { Icon } from '../../ds';
+import { Badge, Icon } from '../../ds';
 import { T, eb } from '../../app/screen-kit';
 import { useI18n } from '../../i18n';
 import type { EntitlementsValue, PlanCard } from '../../cloud/entitlements';
 import { MatrixCell, PLANS } from './PlanDialogs';
+import { matrixRowSoonNote } from './usePlanCards';
+import { isComingSoon } from '../../app/releaseScope';
+
+/** A matrix row that sells a release-gated area keeps its place but carries the badge. */
+function RowSoonBadge({ label }: { label: string }) {
+	const { t } = useI18n();
+	const note = matrixRowSoonNote(label, (area) => isComingSoon(area));
+	return note ? <Badge status="neutral">{t(note)}</Badge> : null;
+}
 
 export function PlanComparison({
 	ent,
@@ -124,6 +133,7 @@ export function PlanComparison({
 									}}
 								>
 									{r.label}
+									<RowSoonBadge label={r.label} />
 									{r.cloud && (
 										<span
 											title={t('upgrade.matrix.cloudOnly')}

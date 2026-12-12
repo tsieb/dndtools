@@ -500,3 +500,63 @@ describe('no billing configured', () => {
 		expect(named('Plan changes unavailable')).toHaveLength(2);
 	});
 });
+
+describe('release build: coming-soon areas on the plan cards', () => {
+	// `app/releaseScope.ts` reads the build env at call time; this flag turns the release gate on.
+	beforeEach(() => {
+		vi.stubEnv('VITE_COMING_SOON', '1');
+	});
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	const markedLines = (scope: ParentNode = container) =>
+		[...scope.querySelectorAll('[data-coming-soon="true"]')].map((el) => el.textContent ?? '');
+
+	it('marks, but keeps, the lines a buyer cannot use yet', async () => {
+		await mount();
+		expect(markedLines()).toEqual([
+			'Map builder & fog of war Coming soon',
+			'Browse community modules Coming soon',
+			'Publish public campaign wikis Coming soon',
+			'Campaign publishing controls Coming soon',
+		]);
+		// Usable lines carry no badge.
+		expect(markedLines().join(' ')).not.toContain('Encrypted off-device backup');
+		expect(container.textContent).toContain('publishing coming soon');
+		expect(container.textContent).not.toContain('larger tables');
+		// The live intro no longer sells campaign publishing as available.
+		expect(container.textContent).toContain(
+			'encrypted off-device backup and internet play, with campaign publishing coming soon.',
+		);
+		expect(container.textContent).not.toContain('internet play, and campaign publishing');
+	});
+
+	it('marks the same lines in the Beacon checkout dialog', async () => {
+		await mount();
+		await click(button('Subscribe to Beacon'));
+		expect(markedLines(dialog()!)).toEqual([
+			'Publish public campaign wikis Coming soon',
+			'Campaign publishing controls Coming soon',
+		]);
+	});
+
+	it('marks the coming-soon rows of the comparison matrix', async () => {
+		await mount();
+		const rowHeader = (label: string) =>
+			[...container.querySelectorAll('[role="rowheader"]')].find((el) =>
+				el.textContent?.startsWith(label),
+			)?.textContent;
+		expect(rowHeader('Public campaign wikis')).toContain('Coming soon');
+		expect(rowHeader('Browse community modules')).toContain('Coming soon');
+		expect(rowHeader('Core widgets, maps & fog')).toContain('Map builder coming soon');
+		expect(rowHeader('Encrypted off-device backup')).not.toContain('Coming soon');
+	});
+
+	it('marks nothing on the dev server', async () => {
+		vi.unstubAllEnvs();
+		await mount();
+		expect(markedLines()).toEqual([]);
+		expect(container.textContent).not.toContain('Coming soon');
+	});
+});
