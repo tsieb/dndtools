@@ -50,6 +50,8 @@ export const PREFERENCE_KEYS = {
 	partyNotes: 'dndtools:react:invites',
 	/** Opt-in: raise a platform notification when an assistant run finishes. */
 	aiNotify: 'dndtools.ai.notify-on-complete',
+	/** Assistant responses the DM reported as offensive or harmful, kept on this device only. */
+	aiOutputReports: 'dndtools.ai.output-reports',
 	/** The last release version whose "What's new" the DM has opened. */
 	whatsNewSeen: 'dndtools:react:whatsNewSeen',
 	/** Chosen UI language. A property of the person holding the device, never of the vault (ADR-032). */
