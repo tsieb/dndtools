@@ -2342,6 +2342,27 @@ export const en = {
 		'I’m reporting this response from the Lamplight assistant as offensive or harmful:',
 	'settings.assistant.reportEmailReason': 'Why I’m reporting it (optional):',
 	'settings.assistant.reportEmailModel': 'Model: {provider} · {model}',
+	// In-app sending (signed in and online): the report goes to the app-api, no email needed.
+	'settings.assistant.reportSendDescription':
+		'Use this if a response is offensive or harmful. The report is sent to the Lamplight team from the app and also saved on this device.',
+	'settings.assistant.reportReason': 'Reason',
+	'settings.assistant.reportReasonOffensive': 'Offensive or hateful',
+	'settings.assistant.reportReasonSexual': 'Sexual content',
+	'settings.assistant.reportReasonHarmful': 'Dangerous or harmful',
+	'settings.assistant.reportReasonOther': 'Something else',
+	'settings.assistant.reportNote': 'Note (optional)',
+	'settings.assistant.reportNotePlaceholder': 'What is wrong with it?',
+	'settings.assistant.reportResponse': 'The response',
+	'settings.assistant.reportWhatIsSent':
+		'Sent with it: the reason, your note, the response (up to 1,500 characters), the AI provider and model, the app version and the platform. Your account, email and device are not stored with the report.',
+	'settings.assistant.reportSend': 'Send report',
+	'settings.assistant.reportSending': 'Sending…',
+	'settings.assistant.reportSent': 'Report sent. Thank you.',
+	'settings.assistant.reportSendFailed':
+		'The report could not be sent. It is saved on this device, and you can email it instead.',
+	'settings.assistant.reportSignInHint':
+		'To send it from the app instead, sign in to your Lamplight account and connect to the internet.',
+	'settings.assistant.reportEmailReasonChosen': 'Reason: {reason}',
 
 	/* Settings › AI & tools › Model routing */
 	'settings.router.title': 'Model routing',

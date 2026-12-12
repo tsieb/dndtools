@@ -4,8 +4,9 @@ import { stripSecretCallouts } from '@dndtools/core';
 // E2EE vault sync: plan entitlements (an explicit dev-only preview; production never
 // accepts self-service simulated upgrades), the marketplace (plaintext widget-package
 // payloads, published for sharing), player invites (server-minted join links), the
-// public campaign wiki (player-safe published pages, readable without an account), and
-// account/device management against the caller's OWN Cognito identity.
+// public campaign wiki (player-safe published pages, readable without an account),
+// account/device management against the caller's OWN Cognito identity, and the in-app report
+// of an AI response (stored without the reporter's identity; see submitAiReport).
 //
 // Trust posture mirrors sync-api: the JWT authorizer guarantees a verified token and
 // the Cognito `sub` namespaces every account-scoped key (tenant isolation); every
@@ -53,6 +54,9 @@ import {
 // RC-CLD-4.1 — the marketplace's listing kinds and the `.dndmodule` bundle format are defined ONCE,
 // in the core, so the server validates a publish against the exact schema the client installs from.
 import { MODULE_KINDS, parseModuleBundle, type ModuleKind } from '@dndtools/core';
+// Google Play AI-content policy — the in-app AI response report is validated by the same parser the
+// client builds it with.
+import { parseAiOutputReport } from '@dndtools/core';
 // RC-CLD-4.5 — discovery's pure rules: query parsing, matching, facets and rating summaries.
 import {
 	MAX_REVIEW_NOTE_CHARS,
@@ -154,6 +158,13 @@ const MAX_FLAG_REASON_CHARS = 280;
 const REVIEWS_PER_DAY = 50;
 const FLAGS_PER_DAY = 30;
 const MODERATION_ACTIONS = ['dismiss', 'remove'] as const;
+// --- AI response reports (Google Play AI-content policy) --------------------------------
+// A valid report is a few KB at most (1,500 characters of response, a 500-character note); refuse
+// anything far larger before parsing it.
+const MAX_AI_REPORT_BODY_BYTES = 16 * 1024;
+const AI_REPORTS_PER_DAY = 20;
+// Kept long enough to act on and spot a pattern, then reclaimed by the table's TTL.
+const AI_REPORT_TTL_SECONDS = 180 * 24 * 60 * 60;
 
 // --- key layout (single table; see infra/app-api/template.yaml) ------------------------
 const accountPk = (sub: string) => `account#${sub}`;
@@ -184,6 +195,9 @@ const FEATURED_PK = 'featured';
 const FLAGS_PK = 'review-flags'; // the moderation queue
 const listingKeySk = (moduleId: string) => `module#${moduleId}`; // sk in ratings + featured
 const flagSk = (moduleId: string, reviewId: string) => `review#${moduleId}#${reviewId}`;
+// AI response reports: one partition, newest last; the rows carry no account id (see submitAiReport).
+const AI_REPORTS_PK = 'ai-reports';
+const aiReportSk = (at: string, reportId: string) => `report#${at}#${reportId}`;
 
 // --- plans + the feature matrix (server-side single source of truth) --------------------
 // The client's Upgrade screen renders THIS matrix when the account backend is reachable;
@@ -568,6 +582,9 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
 				return await moderationQueue(caller);
 			case 'POST /moderation/reviews/resolve':
 				return await resolveFlag(caller, event.body);
+			// AI response reports (Google Play AI-content policy) ------------------------
+			case 'POST /ai-reports':
+				return await submitAiReport(caller, event.body);
 			// Campaign wiki ----------------------------------------------------------------
 			case 'GET /wiki':
 				return await getOwnWiki(caller);
@@ -657,13 +674,14 @@ async function consumePublicIpBudget(sourceIp: string): Promise<void> {
 	}
 }
 
-type PublishBudgetKind = 'module' | 'invite' | 'wiki' | 'review' | 'flag';
+type PublishBudgetKind = 'module' | 'invite' | 'wiki' | 'review' | 'flag' | 'ai-report';
 const BUDGET_LABEL: Record<PublishBudgetKind, string> = {
 	module: 'module publishing',
 	invite: 'invite publishing',
 	wiki: 'wiki publishing',
 	review: 'rating',
 	flag: 'review report',
+	'ai-report': 'AI response report',
 };
 
 /**
@@ -1659,6 +1677,55 @@ async function flagReview(
 		if (!marker) throw error;
 	}
 	return json(200, { ok: true });
+}
+
+/**
+ * Google Play AI-content policy — a DM reports one AI response from inside the app.
+ *
+ * The body is re-validated by the core's `parseAiOutputReport` (closed feature/reason/platform
+ * lists, bounded note, the response cut to 1,500 characters, token-shaped strings replaced). The
+ * row is written to the `ai-reports` partition WITHOUT the caller's sub, email, name or IP: the
+ * JWT only proves a signed-in account sent it and pays for the rate limits, which live in the
+ * account's own partition. With no identity in the row, account deletion and export have nothing
+ * to find, and the TTL reclaims the report after 180 days. Read them with a partition query (see
+ * docs/runbooks/ai-output-reports.md); nothing is emailed.
+ */
+async function submitAiReport(caller: Caller, body: string | undefined) {
+	if (Buffer.byteLength(body ?? '', 'utf8') > MAX_AI_REPORT_BODY_BYTES)
+		throw new BadRequest('report is too large');
+	const parsed = parseAiOutputReport(parseBody(body));
+	if (!parsed.ok) throw new BadRequest(parsed.error);
+	const report = parsed.report;
+	const budgetKey = await consumePublishBudget(caller, 'ai-report', AI_REPORTS_PER_DAY);
+	const reportId = randomUUID();
+	const receivedAt = nowIso();
+	try {
+		await transactWhileAccountActive(caller, [
+			{
+				put: {
+					pk: AI_REPORTS_PK,
+					sk: aiReportSk(receivedAt, reportId),
+					reportId,
+					receivedAt,
+					feature: report.feature,
+					reason: report.reason,
+					note: report.note || undefined,
+					text: report.text,
+					truncated: report.truncated ? 'true' : undefined,
+					provider: report.provider || undefined,
+					model: report.model || undefined,
+					appVersion: report.appVersion,
+					platform: report.platform,
+					expiresAt: nowSec() + AI_REPORT_TTL_SECONDS,
+				},
+			},
+		]);
+	} catch (error) {
+		// A deleted account's attempt gives its budget back, as the other durable writes do.
+		if (error instanceof AccountDeleted) await deleteItem(APP_TABLE, budgetKey);
+		throw error;
+	}
+	return json(200, { ok: true, reportId, receivedAt });
 }
 
 /** Maintainer-only: the reported reviews, most-reported first. */

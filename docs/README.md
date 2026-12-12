@@ -53,6 +53,7 @@ the implementation references below each page are for maintainers and are hidden
 | Stripe billing                           | [runbooks/stripe-billing.md](runbooks/stripe-billing.md)                              |
 | SES production access                    | [runbooks/ses-production-access.md](runbooks/ses-production-access.md)                |
 | Google OAuth client                      | [runbooks/google-oauth-setup.md](runbooks/google-oauth-setup.md)                      |
+| AI response reports (Play AI policy)     | [runbooks/ai-output-reports.md](runbooks/ai-output-reports.md)                        |
 | Cloud stacks, accounts, cost             | [`../infra/README.md`](../infra/README.md); TURN TLS ops in `infra/turn/README.md`    |
 | Threat model and security controls       | [security/README.md](security/README.md)                                              |
 | What the app does today, with evidence   | [requirements/FEATURE-GAPS.md](requirements/FEATURE-GAPS.md) and `pnpm feature-audit` |

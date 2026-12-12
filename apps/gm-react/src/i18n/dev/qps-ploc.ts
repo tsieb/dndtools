@@ -2427,6 +2427,26 @@ export default {
 		'[Í’ḿ ŕéƥóŕţíñğ ţĥíš ŕéšƥóñšé ƒŕóḿ ţĥé Ľáḿƥľíğĥţ áššíšţáñţ áš óƒƒéñšíṽé óŕ ĥáŕḿƒúľ:~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]',
 	'settings.assistant.reportEmailReason': '[Ŵĥý Í’ḿ ŕéƥóŕţíñğ íţ (óƥţíóñáľ):~~~~ ~~~~ ~~~]',
 	'settings.assistant.reportEmailModel': '[Ḿóďéľ: ~~~{provider} · ~~{model}]',
+	'settings.assistant.reportSendDescription':
+		'[Úšé ţĥíš íƒ á ŕéšƥóñšé íš óƒƒéñšíṽé óŕ ĥáŕḿƒúľ. Ţĥé ŕéƥóŕţ íš šéñţ ţó ţĥé Ľáḿƥľíğĥţ ţéáḿ ƒŕóḿ ţĥé áƥƥ áñď áľšó šáṽéď óñ ţĥíš ďéṽíçé.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]',
+	'settings.assistant.reportReason': '[Ŕéášóñ~~~]',
+	'settings.assistant.reportReasonOffensive': '[Óƒƒéñšíṽé óŕ ĥáţéƒúľ~~~~ ~~~]',
+	'settings.assistant.reportReasonSexual': '[Šéẋúáľ çóñţéñţ~~~~ ~]',
+	'settings.assistant.reportReasonHarmful': '[Ďáñğéŕóúš óŕ ĥáŕḿƒúľ~~~~ ~~~]',
+	'settings.assistant.reportReasonOther': '[Šóḿéţĥíñğ éľšé~~~~ ~]',
+	'settings.assistant.reportNote': '[Ñóţé (óƥţíóñáľ)~~~~ ~]',
+	'settings.assistant.reportNotePlaceholder': '[Ŵĥáţ íš ŵŕóñğ ŵíţĥ íţ?~~~~ ~~~~]',
+	'settings.assistant.reportResponse': '[Ţĥé ŕéšƥóñšé~~~~ ]',
+	'settings.assistant.reportWhatIsSent':
+		'[Šéñţ ŵíţĥ íţ: ţĥé ŕéášóñ, ýóúŕ ñóţé, ţĥé ŕéšƥóñšé (úƥ ţó 1,500 çĥáŕáçţéŕš), ţĥé ÁÍ ƥŕóṽíďéŕ áñď ḿóďéľ, ţĥé áƥƥ ṽéŕšíóñ áñď ţĥé ƥľáţƒóŕḿ. Ýóúŕ áççóúñţ, éḿáíľ áñď ďéṽíçé áŕé ñóţ šţóŕéď ŵíţĥ ţĥé ŕéƥóŕţ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ]',
+	'settings.assistant.reportSend': '[Šéñď ŕéƥóŕţ~~~~ ]',
+	'settings.assistant.reportSending': '[Šéñďíñğ…~~~~]',
+	'settings.assistant.reportSent': '[Ŕéƥóŕţ šéñţ. Ţĥáñķ ýóú.~~~~ ~~~~ ]',
+	'settings.assistant.reportSendFailed':
+		'[Ţĥé ŕéƥóŕţ çóúľď ñóţ ƀé šéñţ. Íţ íš šáṽéď óñ ţĥíš ďéṽíçé, áñď ýóú çáñ éḿáíľ íţ íñšţéáď.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ]',
+	'settings.assistant.reportSignInHint':
+		'[Ţó šéñď íţ ƒŕóḿ ţĥé áƥƥ íñšţéáď, šíğñ íñ ţó ýóúŕ Ľáḿƥľíğĥţ áççóúñţ áñď çóññéçţ ţó ţĥé íñţéŕñéţ.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]',
+	'settings.assistant.reportEmailReasonChosen': '[Ŕéášóñ: ~~~~{reason}]',
 	'settings.router.title': '[Ḿóďéľ ŕóúţíñğ~~~~ ~]',
 	'settings.router.intro':
 		'[Çĥóóšé á ḿóďéľ šéŕṽíçé ƒóŕ éáçĥ ĵóƀ. Çĥéçķ ŵĥíçĥ šéŕṽíçéš áŕé ŕéáďý áñď ŵĥáţ ţĥéý çáñ ďó.~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~]',

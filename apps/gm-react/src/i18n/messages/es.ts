@@ -2405,6 +2405,27 @@ export const es: Partial<Record<MessageKey, string>> = {
 		'Denuncio esta respuesta del asistente de Lamplight por ofensiva o dañina:',
 	'settings.assistant.reportEmailReason': 'Por qué la denuncio (opcional):',
 	'settings.assistant.reportEmailModel': 'Modelo: {provider} · {model}',
+	// Envío desde la app (con sesión iniciada y conexión): la denuncia va a la app-api, sin correo.
+	'settings.assistant.reportSendDescription':
+		'Úsalo si una respuesta es ofensiva o dañina. La denuncia se envía al equipo de Lamplight desde la app y también se guarda en este dispositivo.',
+	'settings.assistant.reportReason': 'Motivo',
+	'settings.assistant.reportReasonOffensive': 'Ofensiva o de odio',
+	'settings.assistant.reportReasonSexual': 'Contenido sexual',
+	'settings.assistant.reportReasonHarmful': 'Peligrosa o dañina',
+	'settings.assistant.reportReasonOther': 'Otro motivo',
+	'settings.assistant.reportNote': 'Nota (opcional)',
+	'settings.assistant.reportNotePlaceholder': '¿Qué tiene de malo?',
+	'settings.assistant.reportResponse': 'La respuesta',
+	'settings.assistant.reportWhatIsSent':
+		'Se envía con ella: el motivo, tu nota, la respuesta (hasta 1500 caracteres), el proveedor y el modelo de IA, la versión de la app y la plataforma. Tu cuenta, tu correo y tu dispositivo no se guardan con la denuncia.',
+	'settings.assistant.reportSend': 'Enviar denuncia',
+	'settings.assistant.reportSending': 'Enviando…',
+	'settings.assistant.reportSent': 'Denuncia enviada. Gracias.',
+	'settings.assistant.reportSendFailed':
+		'No se pudo enviar la denuncia. Está guardada en este dispositivo y puedes enviarla por correo.',
+	'settings.assistant.reportSignInHint':
+		'Para enviarla desde la app, inicia sesión en tu cuenta de Lamplight y conéctate a internet.',
+	'settings.assistant.reportEmailReasonChosen': 'Motivo: {reason}',
 
 	/* Ajustes › IA y herramientas › Proveedor */
 	'settings.router.title': 'Enrutado de modelos',

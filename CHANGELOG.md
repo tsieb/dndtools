@@ -28,9 +28,12 @@ v1 document-editor have been removed; that application's last state is preserved
   preview for Co-GM seats, cloud backup or wiki publishing. Desktop, which also has no billing
   button, gets the same plain status line.
 - Each assistant response in Settings > AI & tools has a Report button for offensive or harmful
-  output. It shows the whole email draft to our support address with the response quoted in it,
+  output. Signed in to your Lamplight account and online, you pick a reason, add a note if you
+  like, and send it from the app; it carries the response, the provider and model names, the app
+  version and platform, and is stored without your account for 180 days. Otherwise (or if sending
+  fails) it shows the whole email draft to our support address with the response quoted in it,
   then opens that draft in your mail app (or copies it, on desktop). The report is also saved on
-  this device. Nothing is sent until you send the email yourself.
+  this device.
 - The Command Center now says "screen" like the rest of the app: its section is Screens, and its
   buttons read New screen, Open screen and Enter screen.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
