@@ -356,7 +356,7 @@ const OPEN_ENTITY_SEEDS: [WidgetIntentEntityKind, MessageKey, string][] = [
 ];
 
 export const CREATE_LABEL: Record<WidgetIntentCreateTarget, [MessageKey, string]> = {
-	scene: ['home.create.scene', 'New scene'],
+	scene: ['builder.intents.newScene', 'New scene'],
 	screen: ['builder.intents.newScreen', 'New screen'],
 	character: ['home.create.character', 'New character'],
 	map: ['home.create.map', 'New map'],
