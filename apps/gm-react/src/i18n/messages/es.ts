@@ -63,10 +63,11 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'onboarding.v3.name': 'Nombre de la campaña',
 	'onboarding.v3.nameExample': 'La Costa de los Faroles',
 	'onboarding.v3.system': 'Sistema de juego',
-	'onboarding.v3.defaultStorage': 'Usar el almacenamiento mejorado con la nube por defecto.',
+	'onboarding.v3.defaultStorage':
+		'Tu campaña se guarda en este dispositivo. Por defecto usa Mejorado con la nube.',
 	'onboarding.v3.manage': 'Gestiona el almacenamiento en',
 	'onboarding.v3.cloudDisclosure':
-		'Mejorado con la nube permite que nuestro servidor lea el contenido de tu campaña, secretos incluidos, para ofrecer funciones en la nube. Esas funciones no están en esta edición, así que tu bóveda sigue cifrada de extremo a extremo.',
+		'Mejorado con la nube significa que aceptas que nuestro servidor pueda leer tu campaña, secretos incluidos, para ofrecer funciones en la nube. Esas funciones no están en esta edición, así que nuestro servidor no puede leer tu campaña: la copia de seguridad en la nube, si la usas, se cifra de extremo a extremo en tu dispositivo antes de subirla.',
 	'onboarding.v3.chooseStorage': 'Elige el almacenamiento',
 	'onboarding.v3.private': 'Privado (E2EE)',
 	'onboarding.v3.cloud': 'Mejorado con la nube',
