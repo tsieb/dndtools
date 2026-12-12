@@ -115,22 +115,65 @@ export function Player() {
 		.filter(Boolean)
 		.join(' · ');
 
+	const phone = viewport === 'phone';
+	// UX third pass (ux-review item 9) — on a phone the bar sits in the page's own gutters with the
+	// page's padding, instead of running edge to edge with 24px insides; its rests and Inspiration
+	// take a row of their own under the name rather than wrapping in wherever they fit.
+	const restButtons = tab === 'sheet' && caps.manage && (
+		<div className="character-sheet-rest">
+			<Button variant="ghost" size="sm" onClick={() => setRestKind('short')}>
+				{t('player.vitals.shortRest')}
+			</Button>
+			<Button variant="secondary" size="sm" onClick={() => setRestKind('long')}>
+				{t('player.vitals.longRest')}
+			</Button>
+		</div>
+	);
+	const inspiration = (
+		<Button
+			variant="secondary"
+			type="button"
+			aria-pressed={insp}
+			aria-disabled={inspBlocked || undefined}
+			title={data.readOnlyPreview ? t('player.blockedPreview') : undefined}
+			onClick={inspBlocked ? undefined : toggleInspiration}
+			style={{
+				marginLeft: 'auto',
+				display: 'inline-flex',
+				alignItems: 'center',
+				gap: 'var(--space-1-5)',
+				padding: 'var(--space-1-5) var(--space-3)',
+				borderRadius: 'var(--radius-full)',
+				cursor: inspBlocked ? 'not-allowed' : 'pointer',
+				opacity: inspBlocked ? 0.6 : 1,
+				border: `1px solid ${insp ? T.accBd : T.bd}`,
+				background: insp ? T.accSub : T.surf,
+				color: insp ? T.acc : T.ter,
+				font: `600 var(--text-xs) ${T.sans}`,
+			}}
+		>
+			<Icon name="sparkle" size={15} />
+			{t(insp ? 'player.inspiration.on' : 'player.inspiration.off')}
+		</Button>
+	);
+
 	return (
 		<div className="player-surface">
 			<PrintableSheet character={C} inventory={subject.inventory} level={level} />
 			{/* persistent vitals bar */}
 			<div
+				data-testid="player-vitals-bar"
 				style={{
 					maxWidth: 1080,
-					margin: 'var(--space-5) auto',
+					margin: phone ? `${T.space.four} var(--page-gutter-phone) 0` : 'var(--space-5) auto',
 					borderRadius: 'var(--radius-md)',
 					boxShadow: 'var(--shadow-sm)',
 					top: 0,
 					zIndex: 5,
 					display: 'flex',
 					alignItems: 'center',
-					gap: 'var(--space-4)',
-					padding: 'var(--space-3) var(--space-6)',
+					gap: phone ? 'var(--space-3)' : 'var(--space-4)',
+					padding: phone ? 'var(--space-3)' : 'var(--space-3) var(--space-6)',
 					background: 'color-mix(in srgb, var(--color-surface) 94%, transparent)',
 					backdropFilter: 'blur(6px)',
 					borderBottom: `1px solid ${T.bd}`,
@@ -168,42 +211,26 @@ export function Player() {
 					/>
 				)}
 
-				{tab === 'sheet' && caps.manage && (
-					<div className="character-sheet-rest">
-						<Button variant="ghost" size="sm" onClick={() => setRestKind('short')}>
-							{t('player.vitals.shortRest')}
-						</Button>
-						<Button variant="secondary" size="sm" onClick={() => setRestKind('long')}>
-							{t('player.vitals.longRest')}
-						</Button>
+				{phone ? (
+					<div
+						data-testid="player-vitals-actions"
+						style={{
+							flexBasis: '100%',
+							display: 'flex',
+							alignItems: 'center',
+							flexWrap: 'wrap',
+							gap: 'var(--space-2)',
+						}}
+					>
+						{restButtons}
+						{inspiration}
 					</div>
+				) : (
+					<>
+						{restButtons}
+						{inspiration}
+					</>
 				)}
-
-				<Button
-					variant="secondary"
-					type="button"
-					aria-pressed={insp}
-					aria-disabled={inspBlocked || undefined}
-					title={data.readOnlyPreview ? t('player.blockedPreview') : undefined}
-					onClick={inspBlocked ? undefined : toggleInspiration}
-					style={{
-						marginLeft: 'auto',
-						display: 'inline-flex',
-						alignItems: 'center',
-						gap: 'var(--space-1-5)',
-						padding: 'var(--space-1-5) var(--space-3)',
-						borderRadius: 'var(--radius-full)',
-						cursor: inspBlocked ? 'not-allowed' : 'pointer',
-						opacity: inspBlocked ? 0.6 : 1,
-						border: `1px solid ${insp ? T.accBd : T.bd}`,
-						background: insp ? T.accSub : T.surf,
-						color: insp ? T.acc : T.ter,
-						font: `600 var(--text-xs) ${T.sans}`,
-					}}
-				>
-					<Icon name="sparkle" size={15} />
-					{t(insp ? 'player.inspiration.on' : 'player.inspiration.off')}
-				</Button>
 			</div>
 
 			<RestDialog
@@ -232,7 +259,9 @@ export function Player() {
 					role="alert"
 					aria-live="assertive"
 					style={{
-						padding: 'var(--space-2) var(--space-6)',
+						padding: phone
+							? 'var(--space-2) var(--page-gutter-phone)'
+							: 'var(--space-2) var(--space-6)',
 						background: 'var(--color-status-warning-subtle)',
 						borderBottom: `1px solid var(--color-status-warning-border)`,
 					}}
