@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { kindWordFor, VAULT_OBJECT_SUBTYPE_KEY, type ContentKindWord } from '@dndtools/core';
 import { Badge, EmptyState, Icon } from '../../ds';
 import { T } from '../../app/screen-kit';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -12,11 +13,15 @@ const HANDOUT_ICON: Record<string, string> = {
 	scene: 'atlas-map',
 	recap: 'campaign-scroll',
 };
-const HANDOUT_KIND: Record<string, MessageKey> = {
-	note: 'graph.kind.note',
-	object: 'graph.kind.object',
-	map: 'graph.kind.map',
-	poi: 'graph.kind.poi',
+// RC-KNW-6.2's one kind vocabulary: a shared faction reads "Faction" here, as it does on every GM
+// surface, not the storage kind "Story entry".
+const HANDOUT_KIND: Record<ContentKindWord, MessageKey> = {
+	note: 'kind.note',
+	quest: 'kind.quest',
+	faction: 'kind.faction',
+	npc: 'kind.npc',
+	map: 'kind.map',
+	place: 'kind.place',
 };
 export function HandoutsSection({
 	data,
@@ -98,7 +103,7 @@ export function HandoutsSection({
 										<div style={{ display: 'flex', alignItems: 'center', gap: T.space.two }}>
 											<span style={{ font: `600 14px ${T.sans}`, color: T.ink }}>{n.title}</span>
 											<Badge status="info">
-												{t(HANDOUT_KIND[n.kind] ?? 'palette.kind.handout')}
+												{t(HANDOUT_KIND[kindWordFor(n.kind, n.fields[VAULT_OBJECT_SUBTYPE_KEY])])}
 											</Badge>
 										</div>
 										<div style={{ font: `12px ${T.sans}`, color: T.ter, marginTop: T.space.half }}>
