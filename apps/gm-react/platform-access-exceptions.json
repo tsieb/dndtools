@@ -10,14 +10,6 @@
 			"removalCriteria": "Remove if command dispatch grows a shared idempotency-key helper on the runtime/dispatch seam that GUI code calls instead of crypto.randomUUID() directly. Out of scope for RC-UX-4.1, which owns the device-preferences/capability layer (localStorage, matchMedia, navigator), not identifier minting."
 		},
 		{
-			"id": "scene-editor-idempotency-key-crypto",
-			"path": "apps/gm-react/src/screens/sceneEditor/index.tsx",
-			"primitives": ["crypto"],
-			"owner": "CANVAS (scene editor)",
-			"rationale": "Generates a one-shot crypto.randomUUID() idempotency key for a single dispatched command so a double-submit is de-duplicated by the core op-log. No key material or durable state is touched.",
-			"removalCriteria": "Remove if command dispatch grows a shared idempotency-key helper on the runtime/dispatch seam that GUI code calls instead of crypto.randomUUID() directly. Out of scope for RC-UX-4.1, which owns the device-preferences/capability layer (localStorage, matchMedia, navigator), not identifier minting."
-		},
-		{
 			"id": "inline-roll-seed-crypto",
 			"path": "apps/gm-react/src/app/markdown/RollButton.tsx",
 			"primitives": ["crypto"],
