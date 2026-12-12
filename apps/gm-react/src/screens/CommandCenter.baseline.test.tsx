@@ -374,6 +374,26 @@ describe('Command Center baselines (RC-CAN-7.6)', () => {
 		expectBaseline(await renderHub(), 'desktop core tier');
 	});
 
+	it('a release build offers no launcher into a coming-soon area', async () => {
+		runtime.env = makeEnvironment();
+		runtime.state = buildInitialState(DM);
+		runtime.defaultActorId = DM.id;
+		runtime.activeActorId = DM.id;
+		const labels = (main: HTMLElement) =>
+			[...main.querySelectorAll('button, a')].map((control) => squash(control.textContent));
+		expect(labels(await renderHub()).some((label) => label.startsWith('New map'))).toBe(true);
+		act(() => root.render(null));
+		vi.stubEnv('VITE_COMING_SOON', '1');
+		try {
+			const shown = labels(await renderHub());
+			// Neither the Create launcher nor the first-session guide offers the gated map builder.
+			expect(shown.some((label) => label.startsWith('New map'))).toBe(false);
+			expect(shown.some((label) => label.startsWith('New note'))).toBe(true);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
 	it('an empty vault', async () => {
 		runtime.env = makeEnvironment();
 		runtime.state = buildInitialState(DM);

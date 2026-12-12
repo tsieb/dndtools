@@ -10,6 +10,7 @@ import { useSettingsTier } from '../../screens/settings/Experience';
 import { activeSectionId, PRIMARY, routeOwner, RUN, SETTINGS_SECTION } from '../nav';
 import { T } from '../screen-kit';
 import { localEntriesFor, sectionPath } from './sections';
+import { isSectionComingSoon } from '../releaseScope';
 import { useSessionPosture } from './session-posture';
 import { isDemoLocalVault } from '../../platform/storage/coreStore';
 
@@ -155,7 +156,11 @@ export function RailNav({ onOpenPalette }: { onOpenPalette: () => void }) {
 						items={PRIMARY.map((s) => ({
 							key: s.id,
 							icon: s.icon,
-							label: t(s.labelKey),
+							// The rail has no room for the sidebar's badge, so a coming-soon section
+							// (releaseScope.ts) says so in its name.
+							label: isSectionComingSoon(s.id)
+								? `${t(s.labelKey)} · ${t('comingSoon.badge')}`
+								: t(s.labelKey),
 							badge: s.liveBadge && live ? '•' : undefined,
 						}))}
 						active={owner ?? undefined}

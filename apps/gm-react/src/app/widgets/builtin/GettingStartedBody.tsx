@@ -11,6 +11,7 @@ import {
 import { Button, Toaster } from '../../../ds';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { useRuntime } from '../../../runtime/RuntimeContext';
+import { isComingSoon, isRouteComingSoon } from '../../releaseScope';
 import { T } from '../../screen-kit';
 import { Muted, SR_ONLY } from '../../widget-body-kit';
 import { LiveReadout, StateMark } from './live';
@@ -109,6 +110,12 @@ function GuideRow({
 }) {
 	const { t } = useI18n();
 	const titleId = `${idPrefix}-${row.id}`;
+	// A release build offers no link into a coming-soon area (releaseScope.ts): without the map
+	// builder, "Add a map or a note" is the note half alone, so its name and first link agree.
+	const links = row.links.filter(
+		(link) => link.kind !== 'intent' || !isRouteComingSoon(link.destination.path),
+	);
+	const copy = row.id === 'map-or-note' && isComingSoon('atlas') ? 'note' : keyOf(row.id);
 	return (
 		<li data-first-session-row={row.id} data-done={row.done} style={ROW} aria-labelledby={titleId}>
 			<RowMark row={row} index={index} />
@@ -117,14 +124,14 @@ function GuideRow({
 					id={titleId}
 					style={{ font: `600 var(--text-sm)/1.4 ${T.sans}`, color: row.done ? T.sub : T.ink }}
 				>
-					{t(`firstSession.row.${keyOf(row.id)}` as MessageKey)}
+					{t(`firstSession.row.${copy}` as MessageKey)}
 				</span>
 				<span style={{ font: `var(--text-xs)/1.5 ${T.sans}`, color: T.sub }}>
-					{t(`firstSession.row.${keyOf(row.id)}.why` as MessageKey)}
+					{t(`firstSession.row.${copy}.why` as MessageKey)}
 				</span>
-				{row.links.length > 0 && (
+				{links.length > 0 && (
 					<div style={{ display: 'flex', flexWrap: 'wrap', gap: T.space.two }}>
-						{row.links.map((link, linkIndex) => (
+						{links.map((link, linkIndex) => (
 							<Button
 								key={link.id}
 								variant={linkIndex === 0 && !row.done ? 'secondary' : 'ghost'}

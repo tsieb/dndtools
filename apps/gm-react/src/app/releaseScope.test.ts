@@ -3,6 +3,7 @@ import {
 	COMING_SOON_AREAS,
 	comingSoonEnabled,
 	isComingSoon,
+	isRouteComingSoon,
 	isSectionComingSoon,
 } from './releaseScope';
 
@@ -32,5 +33,14 @@ describe('release scope (coming-soon areas)', () => {
 
 	it('gates nothing on the dev server, so every suite still sees the full app', () => {
 		for (const area of COMING_SOON_AREAS) expect(isComingSoon(area, { PROD: false })).toBe(false);
+	});
+
+	it('says which in-app routes land on a coming-soon page', () => {
+		const release = { PROD: true };
+		for (const path of ['/atlas', '/atlas?map=m1', '/community', '/community/x', '/wiki?id=abc'])
+			expect(isRouteComingSoon(path, release)).toBe(true);
+		for (const path of ['/', '/atlasish', '/characters', '/knowledge', '/settings?tab=sync'])
+			expect(isRouteComingSoon(path, release)).toBe(false);
+		expect(isRouteComingSoon('/atlas', { PROD: false })).toBe(false);
 	});
 });

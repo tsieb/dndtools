@@ -585,6 +585,23 @@ describe('the widget accessibility contract', () => {
 		expect(container.querySelector('[role="img"][aria-label="Pinned"]')).not.toBeNull();
 	});
 
+	it('offers no map link from the first-session guide while the map builder is coming soon', () => {
+		const link = (id: string) => container.querySelector(`[data-first-session-link="${id}"]`);
+		renderBody(byType('getting-started'));
+		expect(link('new-map')).not.toBeNull();
+		vi.stubEnv('VITE_COMING_SOON', '1');
+		try {
+			const text = renderBody(byType('getting-started'));
+			// The row names the half a release can do, and its first link is the note.
+			expect(link('new-map')).toBeNull();
+			expect(link('new-note')).not.toBeNull();
+			expect(text).toContain('Add a note');
+			expect(text).not.toContain('Add a map or a note');
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
 	it('keeps the ticking countdown out of the live region', () => {
 		renderBody(byType('timer'));
 		expect(container.querySelector('[role="timer"]')?.textContent).toMatch(/\d:\d\d/);
