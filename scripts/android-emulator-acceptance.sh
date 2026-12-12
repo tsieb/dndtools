@@ -224,28 +224,31 @@ wait_for_ui_text_absent() {
 
 tap_ui_button() {
 	local label=$1
-	local node bounds left top right bottom
-	node=$(dump_ui | sed 's/></>\n</g' | grep -F 'class="android.widget.Button"' \
-		| grep -F "$label" | tail -1 || true)
+	local ui match left top right bottom
+	ui=$(dump_ui | sed 's/></>\n</g' || true)
+	match=$(grep -nF 'class="android.widget.Button"' <<<"$ui" | grep -F "$label" | tail -1 || true)
 	# WebView accessibility mappings are not stable across Android System WebView/API revisions.
 	# Native HTML buttons normally surface as android.widget.Button, but buttons carrying ARIA state
 	# (for example Session's `aria-disabled` explanation) may instead be exposed as a generic node.
 	# Fall back to the same labelled accessibility node used by tap_ui_node so acceptance tests the
 	# user-visible control rather than a renderer-specific native class.
-	if [[ -z "$node" ]]; then
-		node=$(dump_ui | sed 's/></>\n</g' | grep -E 'clickable="true"' \
-			| grep -F 'enabled="true"' | grep -F "$label" | grep -F 'bounds="[' | tail -1 || true)
+	if [[ -z "$match" ]]; then
+		match=$(grep -nE 'clickable="true"' <<<"$ui" | grep -F 'enabled="true"' \
+			| grep -F "$label" | grep -F 'bounds="[' | tail -1 || true)
 	fi
-	if [[ -z "$node" ]]; then
-		node=$(dump_ui | sed 's/></>\n</g' | grep -F "$label" | grep -F 'bounds="[' | tail -1 || true)
+	if [[ -z "$match" ]]; then
+		match=$(grep -nF "$label" <<<"$ui" | grep -F 'bounds="[' | tail -1 || true)
 	fi
-	[[ -n "$node" ]] || return 1
-	bounds=$(sed -n 's/.*bounds="\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]".*/\1 \2 \3 \4/p' <<<"$node")
-	read -r left top right bottom <<<"$bounds"
-	[[ -n "${bottom:-}" ]] || return 1
+	[[ -n "$match" ]] || return 1
 	# WebView retains offscreen nodes with bounds collapsed at the clipping edge. Tapping that
 	# edge reports success to adb but never activates the button (Settings after the pinned rows).
-	((right > left && bottom > top)) || return 1
+	# It also clips a node only to the WebView, not to the scroll region that holds it: the fresh
+	# vault's "Open scene" read [131,2065][574,2193] under a main pane ending at 2031, so the tap
+	# landed below the pane and never left Command Center (nightly 48893496154), or landed on the
+	# Characters tab (nightly 46158271860). Tap only the part of the node its scroll region shows;
+	# tap_ui_scrolling scrolls further when too little of it is on screen.
+	read -r left top right bottom < <(visible_node_bounds "$ui" "${match%%:*}") || return 1
+	[[ -n "${bottom:-}" ]] || return 1
 	adb shell input tap "$(((left + right) / 2))" "$(((top + bottom) / 2))"
 	sleep 0.25
 }
