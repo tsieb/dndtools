@@ -528,8 +528,10 @@ export function ListDetail({
 		const pane = detailRef.current;
 		if (detailKey !== null) {
 			const active = document.activeElement;
-			// FRICTIONLESS M5: the detail focused where the user works next (a new note's body); keep it.
-			const claimed = !!pane && active !== pane && pane.contains(active);
+			// FRICTIONLESS M5: keep a focus the detail itself moved into the pane (a new note's body),
+			// not a pane control that was already focused when the switch was asked for.
+			const claimed =
+				!!pane && active !== pane && pane.contains(active) && active !== focusAtOpen.current;
 			// Remember the list control that opened it — but not a link followed from INSIDE the pane
 			// (a backlink), which should hand focus back to the original opener on close.
 			const opener = claimed ? focusAtOpen.current : active;
