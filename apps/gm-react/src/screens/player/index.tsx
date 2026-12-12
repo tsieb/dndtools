@@ -1,5 +1,6 @@
 import { usePlayerData } from './usePlayerData';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Badge, EmptyState, Icon, Select } from '../../ds';
 import type { DSChangeEvent } from '../../ds';
 import { Page, T, useSingleColumn } from '../../app/screen-kit';
@@ -27,6 +28,7 @@ import { buildSheetSubject } from '../characters/sheet/subject';
 export function Player() {
 	const { t } = useI18n();
 	const runtime = useRuntime();
+	const navigate = useNavigate();
 	const viewport = useViewport();
 	const singleColumn = useSingleColumn();
 	const actorId = runtime.defaultActorId;
@@ -59,7 +61,24 @@ export function Player() {
 			<Page max={1080}>
 				<section aria-labelledby="player-empty-title">
 					<h2 id="player-empty-title">{t('player.empty.title')}</h2>
-					<EmptyState illustration="characters-empty" description={t('player.empty.body')} />
+					{/* Not a dead end: the GM gets the one step that fills this page, and a player is told
+					    who gives them a character rather than sent to a roster they cannot add to. */}
+					<EmptyState
+						illustration="characters-empty"
+						description={t(data.isDm ? 'player.empty.body' : 'player.empty.bodyPlayer')}
+						action={
+							data.isDm && !runtime.readOnly ? (
+								<Button
+									variant="secondary"
+									size="sm"
+									icon="new-character"
+									onClick={() => navigate('/characters', { state: { create: true, kind: 'pc' } })}
+								>
+									{t('player.empty.create')}
+								</Button>
+							) : undefined
+						}
+					/>
 				</section>
 			</Page>
 		);

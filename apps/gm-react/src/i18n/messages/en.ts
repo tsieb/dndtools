@@ -2493,6 +2493,9 @@ export const en = {
 	'player.empty.title': 'No character yet',
 	'player.empty.body':
 		'No player character is available in this view yet. Create one in Characters to get started.',
+	'player.empty.bodyPlayer':
+		'Your {gm} hasn’t given you a character yet. Once they do, your sheet opens here.',
+	'player.empty.create': 'New player character',
 	'player.tab.sheet': 'Sheet',
 	'player.tab.resources': 'Resources',
 	'player.tab.party': 'Party',

@@ -2564,6 +2564,9 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'player.empty.title': 'Todavía no hay personaje',
 	'player.empty.body':
 		'En esta vista todavía no hay ningún personaje jugador. Crea uno en Personajes para empezar.',
+	'player.empty.bodyPlayer':
+		'Tu {gm} todavía no te ha dado un personaje. Cuando lo haga, tu hoja se abrirá aquí.',
+	'player.empty.create': 'Nuevo personaje jugador',
 	'player.tab.sheet': 'Hoja',
 	'player.tab.resources': 'Recursos',
 	'player.tab.party': 'Grupo',
