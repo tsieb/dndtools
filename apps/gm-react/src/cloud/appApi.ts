@@ -445,19 +445,24 @@ export interface AiOutputReportRequest {
 	model: string;
 	appVersion: string;
 	platform: string;
+	/** True when the response was already cut (absent otherwise). */
+	truncated?: boolean;
 }
 
 /**
  * Send one AI response report from inside the app. The body is validated (and the response cut,
  * token-shaped strings replaced) by the same core parser the server uses, so a report the server
- * would refuse never leaves the device. The server stores it without the account's identity.
+ * would refuse never leaves the device. What is sent is the parsed report itself, which the
+ * server's parse leaves exactly as it is (`truncated` rides along only when the response was cut).
+ * The server stores it without the account's identity.
  */
 export async function submitAiOutputReport(
 	request: AiOutputReportRequest,
 ): Promise<{ reportId: string; receivedAt: string }> {
 	const parsed = parseAiOutputReport(request);
 	if (!parsed.ok) throw new AppApiError('This report could not be sent.', 'http', 400);
-	const { truncated: _truncated, ...body } = parsed.report;
+	const { truncated, ...rest } = parsed.report;
+	const body = truncated ? { ...rest, truncated } : rest;
 	const res = await authedFetch<{ ok: true; reportId: string; receivedAt: string }>(
 		'/ai-reports',
 		post(body),

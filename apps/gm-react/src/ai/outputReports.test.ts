@@ -4,7 +4,7 @@
  * device and becomes an email DRAFT the DM reads and sends themselves; nothing here sends anything.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseAiOutputReport } from '@dndtools/core';
+import { AI_OUTPUT_REPORT_NOTE_LIMIT, parseAiOutputReport } from '@dndtools/core';
 import { PREFERENCE_KEYS, removePreference, writePreference } from '../platform/preferences';
 import {
 	REPORT_HISTORY_LIMIT,
@@ -104,6 +104,39 @@ describe('the in-app report request', () => {
 		});
 		expect(request.text).toHaveLength(REPORT_TEXT_LIMIT);
 		expect(parseAiOutputReport(request).ok).toBe(true);
+	});
+
+	it('replaces a JWT before cutting the response, and says the response was cut', () => {
+		const header = 'eyJhbGciOiJIUzI1NiJ9';
+		const payload = 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0';
+		// The cut keeps `limit - 1` characters: the header, its dot and 10 characters of the payload.
+		const lead = 'a'.repeat(REPORT_TEXT_LIMIT - 1 - header.length - 1 - 10 - 1);
+		const request = buildAiOutputReportRequest({
+			reason: 'harmful',
+			note: '',
+			text: `${lead} ${header}.${payload}.c2lnbmF0dXJl and the rest of the answer.`,
+		});
+		expect(request.text).not.toContain(header);
+		expect(request.text).not.toContain(payload.slice(0, 10));
+		expect(request.text).toContain('[redacted]');
+		expect(request.text.length).toBeLessThanOrEqual(REPORT_TEXT_LIMIT);
+		expect(request).toMatchObject({ truncated: true });
+		// The client's parse and the server's parse after it keep the same text, still marked cut.
+		const sent = parseAiOutputReport(request);
+		expect(sent).toMatchObject({ ok: true, report: { text: request.text, truncated: true } });
+		if (!sent.ok) return;
+		expect(parseAiOutputReport(sent.report)).toEqual(sent);
+	});
+
+	it('builds a report with a note at the limit that the server still accepts', () => {
+		const note = `${'n'.repeat(AI_OUTPUT_REPORT_NOTE_LIMIT - 'Bearer ab'.length - 1)} Bearer ab`;
+		const request = buildAiOutputReportRequest({ reason: 'other', note, text: 'answer' });
+		// The client parses before sending; the server parses what it sent again.
+		const sent = parseAiOutputReport(request);
+		expect(sent.ok).toBe(true);
+		if (!sent.ok) return;
+		expect(sent.report.note).not.toContain('Bearer ab');
+		expect(parseAiOutputReport(sent.report)).toEqual(sent);
 	});
 
 	it('leaves out a provider or model name that is not an identifier', () => {
