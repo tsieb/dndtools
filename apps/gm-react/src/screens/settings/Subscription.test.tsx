@@ -303,6 +303,25 @@ describe('subscription lifecycle phases', () => {
 		expect(named('Manage billing').length).toBeGreaterThan(0);
 	});
 
+	it('on Android states a failed renewal without sending the user to a card or a button', async () => {
+		mocks.runtimeKind = 'android';
+		await mount(lanternSubscriber({ status: 'past_due' }));
+		expect(phaseLine()).toBe('The last renewal payment didn’t go through.');
+		// Google Play: no Manage billing button, so no sentence that names one or a card.
+		expect(named('Manage billing')).toHaveLength(0);
+		expect(container.textContent).not.toContain('Manage billing');
+		expect(container.textContent).not.toMatch(/card/i);
+	});
+
+	it('on the informs-only desktop states it too, then where the subscription is managed', async () => {
+		mocks.runtimeKind = 'electron';
+		await mount(lanternSubscriber({ status: 'past_due' }));
+		expect(phaseLine()).toBe('The last renewal payment didn’t go through.');
+		expect(container.textContent).toContain(
+			'Manage your subscription from the web app at lamplight.click.',
+		);
+	});
+
 	it('says the subscription has ended once it is no longer active', async () => {
 		await mount(
 			ent({

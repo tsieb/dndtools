@@ -23,6 +23,10 @@ v1 document-editor have been removed; that application's last state is preserved
 - The first setup screen now explains storage plainly: your campaign is saved on this device, a new
   campaign uses Cloud-Enhanced by default, what Cloud-Enhanced agrees to, and that in this edition
   our server can't read your campaign because cloud backup is end-to-end encrypted on your device.
+- On Android, a failed renewal now just says the last renewal payment didn't go through (there is
+  no Manage billing button there to point to), and the app no longer suggests trying a plan
+  preview for Co-GM seats, cloud backup or wiki publishing. Desktop, which also has no billing
+  button, gets the same plain status line.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.

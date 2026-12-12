@@ -1752,6 +1752,7 @@ export const en = {
 	'settings.subscription.endsOn': 'Cancellation scheduled — cloud features stay on until {date}.',
 	'settings.subscription.pastDue':
 		'The last payment failed. Update your card from Manage billing to keep cloud features.',
+	'settings.subscription.pastDueStatus': 'The last renewal payment didn’t go through.',
 	'settings.subscription.endedOn': 'Your subscription has ended. You are on the free plan.',
 	'settings.subscription.cloudDeletion':
 		'The encrypted cloud copy of your vault will be deleted on {date} unless you subscribe again. Campaigns on your devices are not affected.',
@@ -1912,6 +1913,7 @@ export const en = {
 		'Included in the Lantern and Beacon preview plans. You can change preview plans at no charge.',
 	'settings.sync.helpNotInPlanLocked':
 		'Not included in your current plan. Self-service plan changes are unavailable in this release.',
+	'settings.sync.helpNotInPlanNeutral': 'Not included in your current plan.',
 	'settings.sync.help':
 		'Cloud backup is off by default. Your campaign is encrypted on this device before upload, so the service cannot read it. Media files stay on this device. Export a recovery key below and keep it safe: you need one of your devices or that file to open the cloud copy.',
 	'settings.sync.helpNoCustody':
@@ -3742,6 +3744,8 @@ export const en = {
 		'Publishing a hosted campaign wiki is a Beacon feature. Your player-visible notes are ready — try the Beacon preview at no charge to publish.',
 	'community.wiki.beaconLocked':
 		'Publishing a hosted campaign wiki is a Beacon feature. Your player-visible notes are ready, but plan changes are unavailable in this release.',
+	'community.wiki.beaconNeutral':
+		'Publishing a hosted campaign wiki is a Beacon feature. Your player-visible notes are ready.',
 	'community.wiki.seePlans': 'See plans',
 	'community.wiki.loadFailed': 'Couldn’t load your wiki',
 	'community.wiki.loadingStatus': 'Loading wiki status',

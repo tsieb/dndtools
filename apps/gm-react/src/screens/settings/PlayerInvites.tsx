@@ -24,6 +24,7 @@ import { qrDataUrl } from '../../net/qr';
 import { publicAppBaseUrl, publicAppHashUrl } from '../../platform/publicAppUrl';
 import { copyToClipboard } from '../../platform/preferences';
 import { coDmSeatsForPlan, useEntitlements } from '../../cloud/entitlements';
+import { billingShowsPlanOffers } from '../../cloud/planOffers';
 import { CloudOfflineNotice, useCloudActions } from '../../cloud/offline';
 import { errMsg } from './shared';
 /* ---- Player invites (REAL app-api when configured + signed in — server-minted join links) -------- */
@@ -122,7 +123,14 @@ export function InvitesPanel({
 		}
 		if (role === 'co-dm' && coDmSeats <= 0) {
 			Toaster.error(
-				t(ent.canChangePlan ? 'settings.invites.noSeatsUpgrade' : 'settings.invites.noSeatsLocked'),
+				t(
+					// Android (Google Play) says only that the plan has no seats: no preview prompt.
+					!billingShowsPlanOffers()
+						? 'settings.players.noCoDmSeats'
+						: ent.canChangePlan
+							? 'settings.invites.noSeatsUpgrade'
+							: 'settings.invites.noSeatsLocked',
+				),
 			);
 			return;
 		}
