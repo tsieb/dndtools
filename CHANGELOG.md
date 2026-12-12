@@ -13,6 +13,10 @@ v1 document-editor have been removed; that application's last state is preserved
 - While Maps and Community are coming soon, the getting-started guide, the Create shortcuts, the
   import list and search no longer send you there, and the phone's More menu marks Maps as coming
   soon.
+- While Maps are coming soon, Notes search no longer lists map places, the Graph says a map or
+  place can't be opened yet instead of offering "Open in Maps", map tiles drop "Open in editor"
+  and "Open map", the command palette no longer offers coming-soon sections, and the live
+  session's stage panel no longer says to create a map in Maps.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.

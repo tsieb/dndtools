@@ -15,6 +15,7 @@ import { Button, Card, Chip, EmptyState, Field, Input, Select } from '../../ds';
 import { T } from '../../app/screen-kit';
 import { useRuntime } from '../../runtime/RuntimeContext';
 import { useI18n, type MessageKey } from '../../i18n';
+import { isRouteComingSoon } from '../../app/releaseScope';
 import { SavedSearches } from './SavedSearches';
 import { KIND_ICON, KIND_PLURAL_LABEL } from '../graph/presentation';
 import { BODY, META } from './shared';
@@ -231,18 +232,23 @@ export function FiltersPanel({
 				.filter((item) => item.kind === 'object')
 				.map((item) => kindWordFor('object', item.fields[VAULT_OBJECT_SUBTYPE_KEY])),
 		);
+		// A place opens only in the map builder; a release build without it offers no Places chip.
+		const placesOpen = !isRouteComingSoon('/atlas');
 		return FILTER_KINDS.filter(
-			(k) => (k.kind !== 'npc' && k.kind !== 'map') || words.has(k.kind) || kinds?.includes(k.kind),
+			(k) =>
+				(k.kind !== 'place' || placesOpen) &&
+				((k.kind !== 'npc' && k.kind !== 'map') || words.has(k.kind) || kinds?.includes(k.kind)),
 		);
 	}, [anchors, kinds]);
 	const shownKinds = kinds ?? kindsForTypes(draft.contentTypes);
-	const hits = useMemo(
-		() =>
-			kinds === null || kinds.length === 0
-				? result.hits
-				: result.hits.filter((hit) => kinds.includes(kindOf(hit))),
-		[result.hits, kinds, kindOf],
-	);
+	// A hit that only a coming-soon area opens (a map marker without the map builder) is not listed
+	// in a release build, as in the command palette: every listed hit opens somewhere real.
+	const hits = useMemo(() => {
+		const openable = result.hits.filter((hit) => !isRouteComingSoon(routeForHit(hit)));
+		return kinds === null || kinds.length === 0
+			? openable
+			: openable.filter((hit) => kinds.includes(kindOf(hit)));
+	}, [result.hits, kinds, kindOf]);
 	const countOf = (kind: FilterKind) => hits.filter((hit) => kindOf(hit) === kind).length;
 	const offeredObjectKinds = offered.filter((k) => OBJECT_KINDS.includes(k.kind));
 	const pickedObjectKinds = offeredObjectKinds.filter((k) => kinds?.includes(k.kind));

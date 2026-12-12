@@ -653,6 +653,7 @@ export default {
 	'common.action.removeTag': '[Ŕéḿóṽé ~~~{tag}]',
 	'session.stage.title': '[Šţáğé~~]',
 	'session.stage.noMaps': '[Ñó ḿáƥš ýéţ — çŕéáţé óñé íñ Ḿáƥš.~~~~ ~~~~ ~~~~]',
+	'session.stage.noMapsSoon': '[Ñó ḿáƥš ýéţ. Ţĥé ḿáƥ ƀúíľďéŕ íš çóḿíñğ šóóñ.~~~~ ~~~~ ~~~~ ~~~]',
 	'session.stage.activeMap': '[Áçţíṽé ḿáƥ~~~~]',
 	'session.stage.activeMapHelp': '[Ŵĥáţ ýóú šţáğé ƒóŕ ţĥé ţáƀľé.~~~~ ~~~~ ~~]',
 	'session.stage.noneOption': '[— ñóñé —~~~~]',
@@ -6074,6 +6075,8 @@ export default {
 	'graph.openNote': '[Óƥéñ ñóţé~~~~]',
 	'graph.openInStory': '[Óƥéñ íñ Šţóŕý~~~~ ~]',
 	'graph.openInMaps': '[Óƥéñ íñ Ḿáƥš~~~~ ]',
+	'graph.mapsComingSoon':
+		'[Ḿáƥš áŕé çóḿíñğ šóóñ, šó ţĥíš çáñ’ţ ƀé óƥéñéď ýéţ.~~~~ ~~~~ ~~~~ ~~~~ ]',
 	'graph.connections': '[Çóññéçţíóñš (~~~~ ~{count})~]',
 	'graph.noLinksFilter': '[Ñó ľíñķš ḿáţçĥ ţĥé çúŕŕéñţ ƒíľţéŕ.~~~~ ~~~~ ~~~~]',
 	'graph.noLinks': '[Ñó ľíñķš ƒŕóḿ óŕ ţó ţĥíš ñóďé ýéţ.~~~~ ~~~~ ~~~~]',

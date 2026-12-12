@@ -12,6 +12,7 @@ import { PlayerViewAssignments, TableViewRow } from '../../app/ProjectionControl
 import { MapCanvas } from '../../app/map/canvas/MapCanvas';
 import { pickRasterAssetId } from '../../app/mapGeometry';
 import { useRuntime } from '../../runtime/RuntimeContext';
+import { isRouteComingSoon } from '../../app/releaseScope';
 
 type MapEntry = ReturnType<typeof listMapsForActor>[number];
 
@@ -41,7 +42,8 @@ export function StagePanel({
 			<TableViewRow isLive={isLive} previewing={previewing} />
 			{maps.length === 0 ? (
 				<div style={{ font: `var(--text-sm) ${T.sans}`, color: T.sub }}>
-					{t('session.stage.noMaps')}
+					{/* A release build has no map builder to send the GM to (releaseScope.ts). */}
+					{t(isRouteComingSoon('/atlas') ? 'session.stage.noMapsSoon' : 'session.stage.noMaps')}
 				</div>
 			) : (
 				<>
