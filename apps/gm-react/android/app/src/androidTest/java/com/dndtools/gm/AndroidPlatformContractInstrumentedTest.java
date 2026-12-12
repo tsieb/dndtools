@@ -46,6 +46,23 @@ public class AndroidPlatformContractInstrumentedTest {
     }
 
     @Test
+    public void mergedManifestDropsThePluginsFutureNotificationPermissions() throws Exception {
+        PackageInfo packageInfo = context
+            .getPackageManager()
+            .getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS);
+        List<String> requested = packageInfo.requestedPermissions == null
+            ? java.util.Collections.emptyList()
+            : java.util.Arrays.asList(packageInfo.requestedPermissions);
+        assertTrue(requested.contains("android.permission.INTERNET"));
+        assertTrue(requested.contains("android.permission.POST_NOTIFICATIONS"));
+        // Lamplight posts notifications now, never at a future time (AndroidManifest.xml).
+        assertFalse(requested.contains("android.permission.SCHEDULE_EXACT_ALARM"));
+        assertFalse(requested.contains("android.permission.USE_EXACT_ALARM"));
+        assertFalse(requested.contains("android.permission.RECEIVE_BOOT_COMPLETED"));
+        assertFalse(requested.contains("android.permission.WAKE_LOCK"));
+    }
+
+    @Test
     public void shareProviderIsPrivateAndServesOnlyTemporaryExports() throws Exception {
         PackageInfo packageInfo = context
             .getPackageManager()

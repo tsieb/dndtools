@@ -193,6 +193,7 @@ interface ScheduledNotification {
 	channelId?: string;
 	ongoing?: boolean;
 	autoCancel?: boolean;
+	isExactNotification?: boolean;
 }
 
 function grantedNative() {
@@ -215,6 +216,21 @@ describe('notification channels', () => {
 			channelId: PLATFORM_NOTIFICATION_CHANNELS.updates,
 			title: 'Run finished',
 		});
+	});
+
+	it('posts every notification as non-exact, so the plugin never opens the alarms settings screen', async () => {
+		const native = grantedNative();
+		const adapter = createPlatformNotificationAdapter(ANDROID_NOTIFICATION_CAPABILITIES, native);
+
+		await adapter.notify('Run finished', 'Two notes drafted');
+		await adapter.setLiveSession({ title: 'Session is live', body: 'Tap to return.' });
+
+		const posted = native.schedule.mock.calls.flatMap(([input]) => input.notifications);
+		expect(posted).toHaveLength(2);
+		for (const notification of posted) {
+			expect(notification.isExactNotification).toBe(false);
+			expect(notification).not.toHaveProperty('schedule');
+		}
 	});
 
 	it('posts the live-session status as an ongoing notification with a stable id', async () => {
