@@ -111,6 +111,8 @@ export function Inspector({
 				elevation="overlay"
 				padding="md"
 				data-testid="widget-inspector"
+				// FRICTIONLESS M2 — Close inspector and the tabs reach 44px under a coarse pointer.
+				data-touch-targets=""
 				onKeyDown={(e: React.KeyboardEvent) => {
 					if (e.key === 'Escape') {
 						e.stopPropagation();

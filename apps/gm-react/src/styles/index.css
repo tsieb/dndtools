@@ -80,6 +80,28 @@ html[data-android] a[href] {
 	align-items: center;
 }
 
+/* FRICTIONLESS M2 and M7 (UX third pass) — a touch screen that is not the Android build, such as a
+   tablet browser, kept the desktop's 24-34px edit-mode controls (Pin, the details pencil, Undo and
+   Redo, Close inspector, the resize handle, Flow/Canvas, the preview-as trigger) and the companion's
+   dice mode and modifier buttons. A region marked `data-touch-targets` (or a control marked so
+   itself) lifts every control in it to the 44px touch target under a coarse pointer. A mouse is a
+   fine pointer, so desktop density does not change. Android already gets 48dp everywhere above. */
+@media (pointer: coarse) {
+	:is(
+		button,
+		a[href],
+		[role='button'],
+		[role='radio'],
+		[role='tab'],
+		[role='switch']
+	)[data-touch-targets],
+	[data-touch-targets]
+		:is(button, a[href], [role='button'], [role='radio'], [role='tab'], [role='switch']) {
+		min-width: var(--touch-target-min);
+		min-height: var(--touch-target-min);
+	}
+}
+
 /* Board widgets live inside a zoomed canvas. Compensate their real operation controls for that
    transform so the final on-screen hit area matches the active density target instead of shrinking
    with the scene. This is NOT Android-only: the bounded /board fits its authored extent into the

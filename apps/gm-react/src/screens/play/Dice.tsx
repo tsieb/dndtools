@@ -100,6 +100,8 @@ export function DiceSection({
 				}}
 			>
 				<Panel title={t('play.dice.roll')} pad={16}>
+					{/* FRICTIONLESS M7 — the d20 mode and the modifier steppers below reach 44px under a
+					    coarse pointer (styles/index.css); these die buttons are already taller than that. */}
 					<div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: T.space.two }}>
 						{DICE.map((f) => (
 							<button
@@ -120,7 +122,7 @@ export function DiceSection({
 							</button>
 						))}
 					</div>
-					<div style={{ marginTop: T.space.three }}>
+					<div data-touch-targets="" style={{ marginTop: T.space.three }}>
 						<div style={{ ...eb, marginBottom: T.space.oneHalf }}>{t('play.dice.d20Mode')}</div>
 						<Seg
 							ariaLabel={t('play.dice.d20Mode')}
@@ -134,6 +136,7 @@ export function DiceSection({
 						/>
 					</div>
 					<div
+						data-touch-targets=""
 						style={{
 							marginTop: T.space.three,
 							display: 'flex',
