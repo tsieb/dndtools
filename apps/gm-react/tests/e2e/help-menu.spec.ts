@@ -2,12 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { gotoRoute, markOnboarded, seedFresh } from './_helpers';
 
-// RC-UX-6.1 — every Help trigger (top bar on desktop and rail, footer on phone) opens the shell's
+// RC-UX-6.1 — the Help trigger (in the top bar on every tier, the phone included) opens the shell's
 // one Help dialog at full size, on both projects, even from inside a transformed launcher.
 const TRIGGER_TIERS = [
 	{ tier: 'desktop top bar', size: { width: 1280, height: 800 } },
 	{ tier: 'rail top bar', size: { width: 834, height: 1112 } },
-	{ tier: 'phone footer', size: { width: 393, height: 851 } },
+	{ tier: 'phone top bar', size: { width: 393, height: 851 } },
 ] as const;
 
 const GUIDE_TITLES = [
