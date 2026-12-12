@@ -24,6 +24,7 @@ import { useBlankTiles } from '../../app/canvas/FlowPart';
 import { useI18n } from '../../i18n';
 import { useRuntime } from '../../runtime/RuntimeContext';
 import { useViewport } from '../../app/useViewport';
+import { JumpRow } from './JumpRow';
 
 /**
  * Session — `/session`, the Session screen (ADR-041, RC-CAN-7.8).
@@ -102,6 +103,7 @@ export function Session() {
 	// participant) leave the layout. They stay mounted, out of the grid, so one that has something to
 	// show again comes back.
 	const [blank, reportBlank] = useBlankTiles();
+	const gridRef = useRef<HTMLDivElement>(null);
 
 	const { tiles, columns, ready } = useMemo(() => {
 		const defOf = (type: string) => findWidgetDefinition(runtime.state.widgets, type) ?? null;
@@ -169,7 +171,10 @@ export function Session() {
 
 	return (
 		<Page max={1280}>
+			{/* One column of panels on a phone: a sticky row jumps straight to the ones used in play. */}
+			{viewport === 'phone' && columns === 1 && <JumpRow tiles={tiles} gridRef={gridRef} />}
 			<div
+				ref={gridRef}
 				data-testid="session-screen"
 				data-screen-id={screen?.id}
 				style={{
