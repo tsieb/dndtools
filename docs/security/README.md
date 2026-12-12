@@ -29,6 +29,7 @@ replicated to a player. Every durable write is a validated command.
 | AI providers                            | BYO key held device-local, never in the vault or op log; every model write is a staged proposal a DM approves                                                                                                  | [ADR-021](../adr/021-client-side-ai-provider-transport.md), [ADR-025](../adr/025-agentic-multi-step-assistant-runs.md)                   |
 | Billing (Stripe)                        | Card data never touches our code (hosted Checkout and portal, SAQ-A). The webhook is the only paid-entitlement writer: signature-verified, mode-checked, re-reads Stripe before writing                        | [ADR-027](../adr/027-stripe-web-billing-and-entitlement-write-path.md), [`../runbooks/stripe-billing.md`](../runbooks/stripe-billing.md) |
 | Product analytics                       | Opt-in, closed vocabulary, no identifiers, nothing stored server-side                                                                                                                                          | [ADR-036](../adr/036-opt-in-product-analytics.md), [`../development/PRODUCT_ANALYTICS.md`](../development/PRODUCT_ANALYTICS.md)          |
+| AI response reports                     | Signed-in only; closed reason list, response cut to 1,500 characters, tokens redacted; stored with no account id, IP or device id, deleted by TTL after 180 days                                               | [`../runbooks/ai-output-reports.md`](../runbooks/ai-output-reports.md)                                                                   |
 
 ## 3. Remote play threat model
 
@@ -98,7 +99,7 @@ export) share a per-Cognito-sub budget of 20 attempts per UTC minute. A conditio
 increment enforces the budget across Lambda instances before route side effects; rejected
 validation attempts count too. Request 21 returns HTTP 429 with `Retry-After` in seconds until
 the next minute. Reads and other accounts remain available. The existing daily publishing
-budgets still apply. This is a fixed window, so two bursts can straddle a minute boundary;
+budgets still apply (AI response reports have their own: 20 per account per UTC day). This is a fixed window, so two bursts can straddle a minute boundary;
 it is not a sliding 60-second limit. Counter keys include the window and expire by TTL;
 correct reset does not depend on timely TTL deletion. Storage failures fail closed with 500.
 The handler contract suite verifies 20 successful listing writes followed by a 429 without

@@ -1,24 +1,43 @@
 import { useState } from 'react';
-import { Button, Dialog, Toaster } from '../../ds';
+import { AI_OUTPUT_REPORT_NOTE_LIMIT, type AiOutputReportReason } from '@dndtools/core';
+import { Button, Callout, Dialog, Field, Select, Textarea, Toaster } from '../../ds';
 import { T, srOnly } from '../../app/screen-kit';
-import { useI18n } from '../../i18n';
+import { useI18n, type MessageKey } from '../../i18n';
 import { canOpenMailDraft, openMailDraft } from '../../platform/capabilities';
 import { copyToClipboard } from '../../platform/preferences';
 import { resolveAiProviderConfig } from '../../ai/providerConfig';
 import {
 	buildAiOutputReportEmail,
+	buildAiOutputReportRequest,
 	isUsableSupportAddress,
 	recordAiOutputReport,
 } from '../../ai/outputReports';
+import { submitAiOutputReport } from '../../cloud/appApi';
+import { useAuthIfMounted } from '../../cloud/AuthContext';
+import { isAccountApiConfigured } from '../../cloud/config';
+import { useCloudActions } from '../../cloud/offline';
 import { LEGAL_IDENTITY } from '../legal/legalContent';
+
+/** The reasons offered, in the order shown (the core's closed list). */
+const REASONS: readonly { value: AiOutputReportReason; label: MessageKey }[] = [
+	{ value: 'offensive', label: 'settings.assistant.reportReasonOffensive' },
+	{ value: 'sexual', label: 'settings.assistant.reportReasonSexual' },
+	{ value: 'harmful', label: 'settings.assistant.reportReasonHarmful' },
+	{ value: 'other', label: 'settings.assistant.reportReasonOther' },
+];
 
 /**
  * "Report" on one assistant response (Google Play's AI-generated content policy).
  *
- * The dialog shows the whole email draft first: who it goes to, the subject and the body with the
+ * Signed in to a Lamplight account and online, the dialog sends the report from inside the app:
+ * the DM picks a reason, may add a note, sees the response and a plain list of what is sent, and
+ * presses Send. The app-api stores it without the account's identity (`cloud/appApi`
+ * `submitAiOutputReport`).
+ *
+ * Otherwise (a build without the account service, signed out, offline, or a send that failed) the
+ * dialog shows the whole email draft first: who it goes to, the subject and the body with the
  * response quoted in it. Only then can the DM open it in their mail app (or copy it, where the
- * runtime can't open a mail draft). Either action also records the report on this device. Nothing
- * is sent from the app: the DM sends the email themselves, or doesn't.
+ * runtime can't open a mail draft). Every path also records the report on this device.
  */
 export function ReportAiResponse({
 	text,
@@ -29,25 +48,69 @@ export function ReportAiResponse({
 	supportAddress?: string;
 }) {
 	const { t } = useI18n();
+	const auth = useAuthIfMounted();
+	const { offline, offlineProps } = useCloudActions();
 	const [open, setOpen] = useState(false);
 	const [reported, setReported] = useState(false);
+	const [reason, setReason] = useState<AiOutputReportReason>('offensive');
+	const [note, setNote] = useState('');
+	const [sending, setSending] = useState(false);
+	const [sendFailed, setSendFailed] = useState(false);
+	const signedIn = isAccountApiConfigured && auth?.status === 'signed-in';
+	const sendInApp = signedIn && !offline && !sendFailed;
 	const hasAddress = isUsableSupportAddress(supportAddress);
 	const config = resolveAiProviderConfig();
 	const modelLine = config?.model
 		? `\n${t('settings.assistant.reportEmailModel', { provider: config.provider, model: config.model })}`
 		: '';
+	// After a failed send the DM has already chosen a reason (and maybe written a note): keep both.
+	const reasonLabel = REASONS.find((r) => r.value === reason)?.label;
+	const chosenLine =
+		sendFailed && reasonLabel
+			? `\n${t('settings.assistant.reportEmailReasonChosen', { reason: t(reasonLabel) })}${note.trim() ? `\n${note.trim()}` : ''}`
+			: '';
 	const email = buildAiOutputReportEmail({
 		to: supportAddress,
 		subject: t('settings.assistant.reportEmailSubject'),
 		intro: t('settings.assistant.reportEmailIntro'),
-		reasonPrompt: `${t('settings.assistant.reportEmailReason')}${modelLine}`,
+		reasonPrompt: `${t('settings.assistant.reportEmailReason')}${chosenLine}${modelLine}`,
 		text,
 	});
 	const canOpen = hasAddress && canOpenMailDraft();
 
+	const openDialog = () => {
+		setSendFailed(false);
+		setOpen(true);
+	};
+
 	const record = () => {
 		if (!reported) recordAiOutputReport(text);
 		setReported(true);
+	};
+
+	const send = async () => {
+		if (sending || offline) return;
+		// Recorded first, so a send that fails still leaves the DM's own record.
+		record();
+		setSending(true);
+		try {
+			await submitAiOutputReport(
+				buildAiOutputReportRequest({
+					reason,
+					note,
+					text,
+					provider: config?.provider,
+					model: config?.model,
+				}),
+			);
+			setOpen(false);
+			Toaster.success(t('settings.assistant.reportSent'));
+		} catch {
+			// The dialog stays open on the email path, with the reason and note carried into it.
+			setSendFailed(true);
+		} finally {
+			setSending(false);
+		}
 	};
 
 	const openDraft = () => {
@@ -76,6 +139,18 @@ export function ReportAiResponse({
 	};
 
 	const field = { font: `var(--text-xs)/1.6 ${T.sans}`, color: T.sub } as const;
+	const quoted = {
+		margin: T.space.zero,
+		maxHeight: 240,
+		overflowY: 'auto',
+		padding: `${T.space.two} ${T.space.three}`,
+		borderRadius: T.radius.md,
+		border: `1px solid ${T.bd}`,
+		background: T.alt,
+		font: `var(--text-xs)/1.6 ${T.sans}`,
+		color: T.ink,
+		whiteSpace: 'pre-wrap',
+	} as const;
 
 	return (
 		<>
@@ -83,7 +158,7 @@ export function ReportAiResponse({
 				variant="ghost"
 				size="sm"
 				icon="flag"
-				onClick={() => setOpen(true)}
+				onClick={openDialog}
 				style={{ alignSelf: 'flex-start' }}
 			>
 				{reported ? t('settings.assistant.reported') : t('settings.assistant.report')}
@@ -94,7 +169,11 @@ export function ReportAiResponse({
 				open={open}
 				onClose={() => setOpen(false)}
 				title={t('settings.assistant.reportTitle')}
-				description={t('settings.assistant.reportDescription')}
+				description={
+					sendInApp
+						? t('settings.assistant.reportSendDescription')
+						: t('settings.assistant.reportDescription')
+				}
 				size="md"
 				data-testid="ai-report-dialog"
 				footer={
@@ -102,7 +181,20 @@ export function ReportAiResponse({
 						<Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
 							{t('common.action.cancel')}
 						</Button>
-						{!hasAddress ? (
+						{sendInApp ? (
+							<Button
+								variant="primary"
+								size="sm"
+								aria-busy={sending || undefined}
+								disabled={sending}
+								{...offlineProps}
+								onClick={() => void send()}
+							>
+								{sending
+									? t('settings.assistant.reportSending')
+									: t('settings.assistant.reportSend')}
+							</Button>
+						) : !hasAddress ? (
 							<Button variant="primary" size="sm" onClick={keepLocally}>
 								{t('settings.assistant.reportKeep')}
 							</Button>
@@ -124,7 +216,40 @@ export function ReportAiResponse({
 				}
 			>
 				<div style={{ display: 'flex', flexDirection: 'column', gap: T.space.two }}>
-					{hasAddress ? (
+					{sendFailed && (
+						<Callout tone="error" role="alert" data-testid="ai-report-send-failed">
+							{t('settings.assistant.reportSendFailed')}
+						</Callout>
+					)}
+					{sendInApp ? (
+						<>
+							<Field label={t('settings.assistant.reportReason')}>
+								<Select
+									value={reason}
+									options={REASONS.map((r) => ({ value: r.value, label: t(r.label) }))}
+									onChange={(e) => setReason(e.target.value as AiOutputReportReason)}
+								/>
+							</Field>
+							<Field label={t('settings.assistant.reportNote')}>
+								<Textarea
+									value={note}
+									rows={3}
+									maxLength={AI_OUTPUT_REPORT_NOTE_LIMIT}
+									placeholder={t('settings.assistant.reportNotePlaceholder')}
+									onChange={(e) => setNote(e.target.value)}
+								/>
+							</Field>
+							<pre
+								data-testid="ai-report-response"
+								tabIndex={0}
+								aria-label={t('settings.assistant.reportResponse')}
+								style={quoted}
+							>
+								{text}
+							</pre>
+							<div style={field}>{t('settings.assistant.reportWhatIsSent')}</div>
+						</>
+					) : hasAddress ? (
 						<>
 							<div style={field}>
 								{t('settings.assistant.reportTo')}: <strong>{email.to}</strong>
@@ -136,18 +261,7 @@ export function ReportAiResponse({
 								data-testid="ai-report-draft"
 								tabIndex={0}
 								aria-label={t('settings.assistant.reportBody')}
-								style={{
-									margin: T.space.zero,
-									maxHeight: 240,
-									overflowY: 'auto',
-									padding: `${T.space.two} ${T.space.three}`,
-									borderRadius: T.radius.md,
-									border: `1px solid ${T.bd}`,
-									background: T.alt,
-									font: `var(--text-xs)/1.6 ${T.sans}`,
-									color: T.ink,
-									whiteSpace: 'pre-wrap',
-								}}
+								style={quoted}
 							>
 								{email.body}
 							</pre>
@@ -159,6 +273,9 @@ export function ReportAiResponse({
 						</>
 					) : (
 						<div style={field}>{t('settings.assistant.reportNoAddress')}</div>
+					)}
+					{!sendInApp && !sendFailed && isAccountApiConfigured && (
+						<div style={field}>{t('settings.assistant.reportSignInHint')}</div>
 					)}
 				</div>
 			</Dialog>

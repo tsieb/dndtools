@@ -1968,6 +1968,118 @@ describe('discovery (RC-CLD-4.5)', () => {
 	});
 });
 
+// --- Google Play AI-content policy: the in-app report of an AI response ---------------------------
+describe('AI response reports (POST /ai-reports)', () => {
+	const REPORT = {
+		feature: 'assistant',
+		reason: 'offensive',
+		note: 'A slur in the second line.',
+		text: 'An answer the DM finds offensive.',
+		provider: 'anthropic',
+		model: 'claude-test-1',
+		appVersion: '0.4.7',
+		platform: 'android',
+	};
+	const report = (body: unknown, sub: string | null = 'user-1') =>
+		call(event('POST /ai-reports', { sub, body }));
+	const reportRows = () => [...store.items.values()].filter((row) => row.pk === 'ai-reports');
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-12T12:00:10Z'));
+	});
+	afterEach(() => vi.useRealTimers());
+
+	it('stores the report without the reporter’s identity and keeps it for 180 days', async () => {
+		const res = await report(REPORT);
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({
+			ok: true,
+			reportId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+			receivedAt: '2026-12-12T12:00:10.000Z',
+		});
+		const rows = reportRows();
+		expect(rows).toEqual([
+			{
+				pk: 'ai-reports',
+				sk: `report#2026-12-12T12:00:10.000Z#${res.body.reportId}`,
+				reportId: res.body.reportId,
+				receivedAt: '2026-12-12T12:00:10.000Z',
+				feature: 'assistant',
+				reason: 'offensive',
+				note: 'A slur in the second line.',
+				text: 'An answer the DM finds offensive.',
+				provider: 'anthropic',
+				model: 'claude-test-1',
+				appVersion: '0.4.7',
+				platform: 'android',
+				expiresAt: String(Date.parse('2026-12-12T12:00:10Z') / 1000 + 180 * 24 * 60 * 60),
+			},
+		]);
+		// Nothing in the row ties it to an account: no sub, username, name, email or address.
+		expect(JSON.stringify(rows)).not.toContain('user-1');
+		expect(store.sesCalls).toHaveLength(0);
+	});
+
+	it('requires a signed-in account', async () => {
+		expect((await report(REPORT, null)).status).toBe(401);
+		expect(reportRows()).toEqual([]);
+	});
+
+	it('refuses a malformed report with a safe message and writes nothing', async () => {
+		const bad = await report({ ...REPORT, reason: 'spam' });
+		expect(bad).toMatchObject({ status: 400, body: { error: 'reason is not recognised' } });
+		expect((await report({ ...REPORT, sub: 'someone-else' })).status).toBe(400);
+		expect((await report({ ...REPORT, note: 'n'.repeat(501) })).status).toBe(400);
+		expect((await report({ ...REPORT, text: '' })).status).toBe(400);
+		expect((await report([REPORT])).status).toBe(400);
+		const huge = await report({ ...REPORT, text: 'x'.repeat(20 * 1024) });
+		expect(huge).toMatchObject({ status: 400, body: { error: 'report is too large' } });
+		expect(reportRows()).toEqual([]);
+	});
+
+	it('cuts a long response to 1,500 characters and marks it cut', async () => {
+		expect((await report({ ...REPORT, text: 'y'.repeat(4000) })).status).toBe(200);
+		const [row] = reportRows();
+		expect(row?.text).toHaveLength(1500);
+		expect(row?.truncated).toBe('true');
+	});
+
+	it('allows 20 reports a day per account, then answers 429 until the next day', async () => {
+		for (let minute = 0; minute < 2; minute++) {
+			vi.setSystemTime(new Date(Date.parse('2026-12-12T12:00:10Z') + minute * 60_000));
+			for (let i = 0; i < 10; i++) expect((await report(REPORT)).status).toBe(200);
+		}
+		vi.setSystemTime(new Date('2026-12-12T12:05:00Z'));
+		const limited = await report(REPORT);
+		expect(limited).toMatchObject({
+			status: 429,
+			body: { error: 'Daily AI response report limit reached. Try again later.' },
+		});
+		expect(reportRows()).toHaveLength(20);
+		// Another account has its own budget.
+		expect((await report(REPORT, 'user-2')).status).toBe(200);
+		vi.setSystemTime(new Date('2026-12-13T00:00:10Z'));
+		expect((await report(REPORT)).status).toBe(200);
+	});
+
+	it('writes nothing once the account is deleted mid-request (410) and gives the budget back', async () => {
+		store.items.set('account#user-1|entitlement', { pk: 'account#user-1', sk: 'entitlement' });
+		store.tombstoneBeforeNextAccountTransaction = true;
+		expect((await report(REPORT)).status).toBe(410);
+		expect(reportRows()).toEqual([]);
+		expect([...store.items.keys()].some((key) => key.includes('budget#ai-report#'))).toBe(false);
+	});
+
+	it('leaves the reports in place when the reporter deletes the account, since none names it', async () => {
+		expect((await report(REPORT)).status).toBe(200);
+		const exported = await call(event('POST /account/export'));
+		expect(JSON.stringify(exported.body)).not.toContain('An answer the DM finds offensive.');
+		expect((await call(event('DELETE /account'))).status).toBe(200);
+		expect(reportRows()).toHaveLength(1);
+	});
+});
+
 // --- ADR-027: Stripe billing routes ---------------------------------------------------------------
 describe('billing (ADR-027 — hosted Checkout + portal; the webhook writes plans)', () => {
 	const ENT_KEY = 'account#user-1|entitlement';
@@ -2273,6 +2385,7 @@ describe('app-api per-user minute write quota', () => {
 			'PUT /listings/{moduleId}/review',
 			'POST /listings/{moduleId}/reviews/{reviewId}/flag',
 			'POST /moderation/reviews/resolve',
+			'POST /ai-reports',
 		]) {
 			expect((await call(event(route, { body: {} }))).status).toBe(429);
 		}

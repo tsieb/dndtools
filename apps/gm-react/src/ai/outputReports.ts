@@ -9,8 +9,18 @@
  *      DM's own mail app opens with the reported text in the body; nothing leaves the device until
  *      they read the draft and press Send there.
  *
- * Nothing here makes a network call.
+ * When the DM is signed in to a Lamplight account and online, the Report dialog can instead send
+ * the report from inside the app (`cloud/appApi` `submitAiOutputReport`); this module only builds
+ * that request (`buildAiOutputReportRequest`). Nothing here makes a network call.
  */
+import {
+	AI_OUTPUT_REPORT_TEXT_LIMIT,
+	isAiOutputReportName,
+	type AiOutputReportPlatform,
+	type AiOutputReportReason,
+} from '@dndtools/core';
+import pkg from '../../package.json';
+import { platformCapabilities, type RuntimeKind } from '../platform/capabilities';
 import { PREFERENCE_KEYS, readPreference, writePreference } from '../platform/preferences';
 
 /** One locally recorded report. */
@@ -24,7 +34,7 @@ export interface AiOutputReport {
 /** The most reports kept on the device; older ones drop off first. */
 export const REPORT_HISTORY_LIMIT = 50;
 /** The most characters of a response kept in a record or put in an email draft. */
-export const REPORT_TEXT_LIMIT = 1500;
+export const REPORT_TEXT_LIMIT = AI_OUTPUT_REPORT_TEXT_LIMIT;
 
 /** Cut text to `limit` characters, marking the cut with an ellipsis. */
 export function clipReportText(text: string, limit: number = REPORT_TEXT_LIMIT): string {
@@ -87,4 +97,42 @@ export function buildAiOutputReportEmail(input: {
 	const body = `${input.intro}\n\n---\n${quoted}\n---\n\n${input.reasonPrompt}\n`;
 	const href = `mailto:${input.to}?subject=${encodeURIComponent(input.subject)}&body=${encodeURIComponent(body)}`;
 	return { to: input.to, subject: input.subject, body, href };
+}
+
+/** The platform a report names: a coarse cohort (the desktop shell is `desktop`). */
+export function aiOutputReportPlatform(
+	runtimeKind: RuntimeKind = platformCapabilities.runtimeKind,
+): AiOutputReportPlatform {
+	return runtimeKind === 'electron' ? 'desktop' : runtimeKind;
+}
+
+/** A provider or model name a report can carry, or '' (an odd custom name is left out, not sent). */
+function reportName(value: string | undefined): string {
+	const trimmed = value?.trim() ?? '';
+	return trimmed && isAiOutputReportName(trimmed) ? trimmed : '';
+}
+
+/**
+ * The body of an in-app report: exactly the fields the app-api accepts (see the core's
+ * `parseAiOutputReport`), and nothing that identifies the DM or the device. The provider and model
+ * are names only, never a key.
+ */
+export function buildAiOutputReportRequest(input: {
+	reason: AiOutputReportReason;
+	note: string;
+	text: string;
+	provider?: string;
+	model?: string;
+	runtimeKind?: RuntimeKind;
+}) {
+	return {
+		feature: 'assistant',
+		reason: input.reason,
+		note: input.note.trim(),
+		text: clipReportText(input.text),
+		provider: reportName(input.provider),
+		model: reportName(input.model),
+		appVersion: pkg.version,
+		platform: aiOutputReportPlatform(input.runtimeKind),
+	};
 }

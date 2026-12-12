@@ -22,6 +22,10 @@ On a phone, **Settings** is under **More** in the tab bar. Choose a section from
 
 **Accessibility** turns on reduced motion and the high-contrast theme, and runs player-safety checks that confirm GM-only scenes, notes and handouts are hidden from every player view. **About & diagnostics** shows the version you are running and, in the desktop app, checks for updates.
 
+## Reporting an assistant response
+
+In **AI & tools**, each assistant response has a **Report** button for offensive or harmful output. If you are signed in to your Lamplight account and online, you choose a reason, can add a note, and send the report from the app. It sends the reason, your note, the response (up to 1,500 characters), the AI provider and model names, the app version and the platform. Your account, email and device are not stored with it, and it is deleted after 180 days. Otherwise the report becomes an email draft to the support address that you send yourself. Either way, the report is also saved on this device.
+
 ## Implementation references
 
 Source review: 2026-10-04, repository baseline `9a7b675d` (app 0.3.7, RC-UX-6.6). These are
