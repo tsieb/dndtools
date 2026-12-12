@@ -6,6 +6,7 @@ import { IconButton, Menu, Toaster } from '../../ds';
 import { useI18n, type MessageKey } from '../../i18n';
 import { ownsEscape, popEscapeLayer, pushEscapeLayer } from '../../platform/escapeLayers';
 import { useRuntime } from '../../runtime/RuntimeContext';
+import { isRouteComingSoon } from '../releaseScope';
 import { type BoardWidget } from '../board-helpers';
 
 import { GRID, triggerNudge } from '../SceneBoardModel';
@@ -255,7 +256,10 @@ export function TileActionMenu({
 	}
 
 	const ref = w.bindingRef;
-	const source = ref && entityName ? SOURCE_LINK[ref.entityType] : undefined;
+	const linked = ref && entityName ? SOURCE_LINK[ref.entityType] : undefined;
+	// A map opens in the map builder, which a release build shows as Coming soon (releaseScope.ts):
+	// the menu then offers no "Open map" row rather than a link to a page that says "not yet".
+	const source = linked && !isRouteComingSoon(linked[1].slice(1)) ? linked : undefined;
 	// Only the scene editor mounts an Inspector for a selection; /board gets the settings dialog.
 	const onSceneEditor = globalThis.location.hash.startsWith('#/scene/');
 	// RC-WID-6.8 — the settings that do something on a tile: no visibility (it has its own row) and no
