@@ -414,7 +414,8 @@ test('golden friction: Help from entity details', async ({ page }) => {
 test('Help inventory includes every declared GM shell route', () => {
 	const app = readFileSync(fileURLToPath(new URL('../../src/App.tsx', import.meta.url)), 'utf8');
 	const shell = app.slice(app.indexOf('<Route path="/"'), app.indexOf('<Route path="*"'));
-	const declared = [...shell.matchAll(/<Route path="([^"]+)"/g)].map((match) => match[1]);
+	// \s+ so a Route that prettier wraps onto several lines (path on its own line) still counts.
+	const declared = [...shell.matchAll(/<Route\s+path="([^"]+)"/g)].map((match) => match[1]);
 	const covered = [
 		...routes.filter((route) => !['/characters', '/knowledge'].includes(route)),
 		'/screen/:id',

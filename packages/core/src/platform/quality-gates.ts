@@ -127,7 +127,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 			'Keeps the CI guardrails wired so planning validation and gate enforcement cannot be silently removed.',
 		protects: ['boundary-violation', 'planning-drift'],
 		selectsOnPaths: ['package.json', '.github/workflows/**', 'scripts/**', 'tests/unit/**'],
-		lastReviewed: '2026-06-04',
+		lastReviewed: '2026-12-12',
 	},
 	{
 		id: 'critical-tests',
@@ -138,7 +138,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 			'Runs the storage adapter, session-state, navigation, and boundary tests that protect durable data and the IA contract on every change.',
 		protects: ['data-loss', 'platform-regression'],
 		selectsOnPaths: [],
-		lastReviewed: '2026-06-04',
+		lastReviewed: '2026-12-12',
 	},
 	{
 		id: 'smoke',
@@ -149,7 +149,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
 			'Parallel format + lint + typecheck + critical-tests pre-push smoke gate; the fast confidence signal before a push.',
 		protects: ['platform-regression', 'accessibility-breakage'],
 		selectsOnPaths: [],
-		lastReviewed: '2026-06-04',
+		lastReviewed: '2026-12-12',
 	},
 	{
 		id: 'check',
