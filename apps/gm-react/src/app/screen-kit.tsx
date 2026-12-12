@@ -438,7 +438,7 @@ export function Page({
 				// than a full rail page, without the phone's bottom clearance.
 				padding:
 					viewport === 'phone'
-						? '16px 14px 76px'
+						? `${T.space.four} var(--page-gutter-phone) 76px`
 						: pane
 							? `${T.space.four} ${T.space.four} ${T.space.twelve}`
 							: '24px 28px 56px',
