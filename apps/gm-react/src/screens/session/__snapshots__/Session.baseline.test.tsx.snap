@@ -1928,7 +1928,14 @@ h2 Schedule next session"
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, Standby, rail and phone > phone standby · aria 1`] = `
-"- text: Current session
+"- navigation "Jump to":
+  - list:
+    - listitem "Combat"
+    - listitem "Dice"
+    - listitem "Tables"
+    - listitem "Handouts"
+    - listitem "Party"
+- text: Current session
 - text: No active scene
 - radiogroup "Session phase":
   - radio:
@@ -2036,7 +2043,24 @@ exports[`Session baselines (RC-CAN-7.8) > demo vault, Standby, rail and phone > 
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, Standby, rail and phone > phone standby · dom 1`] = `
-""Current session"
+"<nav aria-label="Jump to">
+  <ul>
+    <li>
+      <button type="button">
+        "Combat"
+    <li>
+      <button type="button">
+        "Dice"
+    <li>
+      <button type="button">
+        "Tables"
+    <li>
+      <button type="button">
+        "Handouts"
+    <li>
+      <button type="button">
+        "Party"
+"Current session"
 "No active scene"
 <div role="radiogroup" aria-label="Session phase">
   <button role="radio" type="button" tabindex="0">
@@ -2291,7 +2315,12 @@ exports[`Session baselines (RC-CAN-7.8) > demo vault, Standby, rail and phone > 
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, Standby, rail and phone > phone standby · focus order 1`] = `
-"radio Standby
+"button Combat
+button Dice
+button Tables
+button Handouts
+button Party
+radio Standby
 radio Prep
 radio Live
 radio Recap
@@ -3277,7 +3306,14 @@ h2 Schedule next session"
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, a live fight, desktop and phone > phone live combat · aria 1`] = `
-"- text: Current session
+"- navigation "Jump to":
+  - list:
+    - listitem "Combat"
+    - listitem "Dice"
+    - listitem "Tables"
+    - listitem "Handouts"
+    - listitem "Party"
+- text: Current session
 - text: The Sunken Crypt
 - radiogroup "Session phase":
   - radio:
@@ -3398,7 +3434,24 @@ exports[`Session baselines (RC-CAN-7.8) > demo vault, a live fight, desktop and 
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, a live fight, desktop and phone > phone live combat · dom 1`] = `
-""Current session"
+"<nav aria-label="Jump to">
+  <ul>
+    <li>
+      <button type="button">
+        "Combat"
+    <li>
+      <button type="button">
+        "Dice"
+    <li>
+      <button type="button">
+        "Tables"
+    <li>
+      <button type="button">
+        "Handouts"
+    <li>
+      <button type="button">
+        "Party"
+"Current session"
 "The Sunken Crypt"
 <div role="radiogroup" aria-label="Session phase">
   <button role="radio" type="button" tabindex="-1">
@@ -3716,7 +3769,12 @@ exports[`Session baselines (RC-CAN-7.8) > demo vault, a live fight, desktop and 
 `;
 
 exports[`Session baselines (RC-CAN-7.8) > demo vault, a live fight, desktop and phone > phone live combat · focus order 1`] = `
-"radio Standby
+"button Combat
+button Dice
+button Tables
+button Handouts
+button Party
+radio Standby
 radio Live
 radio Recap
 button Call a rest
