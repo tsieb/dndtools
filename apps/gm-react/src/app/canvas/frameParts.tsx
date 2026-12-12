@@ -64,6 +64,8 @@ export function HistoryBtn({
 			disabled={disabled}
 			onClick={onClick}
 			onPointerDown={(e) => e.stopPropagation()}
+			// 28px for a mouse, the 44px touch target under a coarse pointer (styles/index.css).
+			data-touch-targets=""
 			style={{
 				display: 'inline-flex',
 				alignItems: 'center',
