@@ -59,6 +59,11 @@ vi.mock('../lib/aws.ts', () => {
 		deleteItem: async (_t: string, k: Record<string, string>) => {
 			store.items.delete(store.key(k));
 		},
+		putItem: async (_t: string, obj: Record<string, string | number | undefined>) => {
+			const row: Record<string, string | number> = {};
+			for (const [a, b] of Object.entries(obj)) if (b !== undefined) row[a] = b;
+			store.items.set(store.key(obj), row);
+		},
 		putItemConditional: async (
 			_t: string,
 			obj: Record<string, string | number | undefined>,
@@ -726,6 +731,19 @@ describe('refunds and disputes end the plan they paid for', () => {
 			lastStripeEventId: 'evt_refund',
 		});
 		expect(store.items.has('stripe-event#evt_refund|processed')).toBe(true);
+	});
+
+	it('RC-CLD-2.9: ending the plan schedules the cloud deletion from the moment it ended', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_current');
+		await call(signedEvent('charge.refunded', { id: 'ch_current', object: 'charge' }));
+		const endedAt = new Date(1_790_000_000 * 1000).toISOString(); // the fake cancel's ended_at
+		expect(row()).toMatchObject({ plan: 'hearth', cloudLapsedAt: endedAt });
+		expect(store.items.get(`cloud-lapse|${endedAt}#user-1`)).toMatchObject({
+			sub: 'user-1',
+			lapsedAt: endedAt,
+		});
 	});
 
 	it('the subscription.deleted event that follows converges on the same row', async () => {

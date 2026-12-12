@@ -22,6 +22,9 @@ v1 document-editor have been removed; that application's last state is preserved
 - The Android app can sign in, back up to the cloud and play online with a cloud plan.
 - A full refund of the current billing period, or a chargeback, now ends the paid plan it paid for
   straight away. A partial refund keeps the plan.
+- When a paid plan is ending or has ended, Settings › Subscription shows the date the encrypted
+  cloud copy of your vault will be deleted: 30 days after the plan ends, as the Terms say, unless
+  you subscribe again. Campaigns on your devices are never affected.
 
 ## [0.4.7] - 2026-10-26
 

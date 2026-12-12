@@ -224,6 +224,7 @@ describe('billing status (ADR-027)', () => {
 		currentPeriodEnd: 1_800_000_000,
 		cancelAtPeriodEnd: false,
 		livemode: false,
+		cloudDeletionAt: null,
 	};
 
 	it('exposes the server billing status and caches it for offline reads', async () => {
@@ -279,6 +280,7 @@ describe('billing status (ADR-027)', () => {
 			currentPeriodEnd: null,
 			cancelAtPeriodEnd: false,
 			livemode: false,
+			cloudDeletionAt: null,
 		});
 	});
 

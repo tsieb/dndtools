@@ -151,5 +151,66 @@ cards, no Plans & cloud screen (`/upgrade` redirects to Settings → Subscriptio
 points to another place to buy (`billingShowsPlanOffers` in `apps/gm-react/src/cloud/billing.ts`).
 A web subscription still works there through the shared account.
 
+## 7. Cloud copy after a plan ends (RC-CLD-2.9)
+
+The Terms promise that the encrypted cloud copy of a vault is kept for 30 days after a paid plan
+ends and then deleted, unless the account subscribes again or is deleted first. The account, its
+login and every local vault stay. The number is `CLOUD_RETENTION_DAYS` in
+`packages/core/src/sync/cloud-retention.ts`; the Terms print it from there, so changing it changes
+the Terms (move `effectiveDate` with it).
+
+| Piece                                   | Where                                                               |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| Lapse recorded on the entitlement write | `packages/cloud-fns/src/billing/lapse.ts` (webhook and dev preview) |
+| Daily sweep Lambda                      | `packages/cloud-fns/src/billing/lapse-sweep.ts`, `infra/sync-api`   |
+| Physical purge (shared with deletion)   | `packages/cloud-fns/src/sync/vault-purge.ts`                        |
+| Date shown in Settings › Subscription   | `cloudDeletionAt` on the entitlement read's `billing`               |
+| Logs                                    | CloudWatch `/dndtools/<stage>/lambda/lapse-sweep`                   |
+| Alarm (prod)                            | `dndtools-prod-sync-api-LapseSweepErrorsAlarm…` → the alerts topic  |
+
+How it works: when an entitlement row stops granting a paid plan, it gets `cloudLapsedAt` (Stripe's
+`ended_at`, or now) and a record in the app table's `cloud-lapse` partition. Resubscribing clears
+both. Once a day (09:17 UTC) the sweep reads the records at least 30 days old, re-reads each
+account's entitlement row, and deletes the primary vault's index rows and every S3 version only if
+the row is still on the free plan, not deleted, and names the same lapse time. Accounts that never
+paid have no record and are never read.
+
+**Modes** (`LapsePurgeMode` on the sync-api stack):
+
+| Mode      | What happens                                                      | Default for |
+| --------- | ----------------------------------------------------------------- | ----------- |
+| `off`     | Schedule disabled; an invocation does nothing at all              | prod        |
+| `dry-run` | Runs daily, logs `lapse sweep WOULD delete…` for each due account | dev         |
+| `enforce` | Deletes                                                           | none        |
+
+`infra/deploy.sh` resolves the mode from `DNDTOOLS_LAPSE_PURGE_MODE`, then the SSM parameter
+`/dndtools/<stage>/sync/lapse-purge-mode`, then the stage default above, and prints the result. A
+merge to main therefore runs dev as a dry run, and production stays off until you set it.
+
+**Turn it on for production** (before taking money, since the Terms already promise it):
+
+1. Let it run as a dry run first, for at least a day:
+   ```sh
+   aws ssm put-parameter --name /dndtools/prod/sync/lapse-purge-mode --type String \
+     --value dry-run --overwrite --region ca-central-1 --profile dndtools-prod
+   ```
+   Then promote (or redeploy sync-api), and read the `lapse sweep finished` summary in the log
+   group. With no lapsed accounts yet it reports `due: 0`.
+2. Switch to deleting: same command with `--value enforce`, then promote again. To try it by hand
+   without deleting, invoke the function with the payload `{"dryRun": true}`; that is always
+   read-only, whatever the mode.
+3. To stop it: set the parameter to `off` and redeploy, or run `DNDTOOLS_LAPSE_PURGE_MODE=off
+infra/deploy.sh sync-api prod`.
+
+**Safety limits.** More than `LapsePurgeMaxAccountsPerRun` (default 25) accounts due on one day
+makes an enforcing run delete nothing and fail, which fires the alarm: check for a mass downgrade
+(for example a wrong price config) before raising the parameter. Each purge stops with a minute of
+the five-minute budget to spare and resumes the next day, with writes to that vault refused in
+between. A vault whose account is being deleted is left to the account-deletion flow. The sweep's
+role can read entitlement rows and lapse records and delete lapse records, and nothing else in the
+app table, so it can never change a plan.
+
+Cost: one scheduled Lambda run a day and, in prod, one more alarm ($0.10/month past the free ten).
+
 Related: [ADR-027](../adr/027-stripe-web-billing-and-entitlement-write-path.md), `infra/README.md`
 § Stripe billing parameters.

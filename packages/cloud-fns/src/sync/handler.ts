@@ -31,19 +31,9 @@ import {
 	type CloudSnapshotRecord,
 	type EncryptedEnvelope,
 } from '@dndtools/core';
-import {
-	putItemConditional,
-	getItem,
-	queryPartition,
-	batchDeleteItems,
-	transactQuotaWrite,
-} from '../lib/aws.ts';
-import {
-	putJsonVersioned,
-	getJsonVersioned,
-	deleteObjectVersion,
-	deleteObjectVersionsPage,
-} from '../lib/s3.ts';
+import { putItemConditional, getItem, queryPartition, transactQuotaWrite } from '../lib/aws.ts';
+import { putJsonVersioned, getJsonVersioned, deleteObjectVersion } from '../lib/s3.ts';
+import { purgeVaultPage } from './vault-purge.ts';
 import {
 	ServerReadableRefused,
 	VaultModeConflict,
@@ -99,7 +89,6 @@ const MAX_CIPHERTEXT_BYTES = 64 * 1024;
 // Base64 expands ciphertext by 4/3. Six MiB leaves room for the envelope + metadata
 // beneath API Gateway's 10 MiB request limit.
 const MAX_SNAPSHOT_BYTES = 6 * 1024 * 1024;
-const MAX_DELETE_ROWS = 500;
 // Deletion proof survives lost responses/retries, then DynamoDB removes the last account identifier.
 // Forty-five days is well beyond the one-hour ID-token lifetime and DynamoDB's 35-day PITR window.
 const DELETION_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
@@ -1027,24 +1016,9 @@ async function deleteVault(pk: string, prefix: string) {
 			throw new Error('vault deletion could not establish its purge marker');
 		}
 	}
-	const rows = await queryPartition(
-		SYNC_OPS_TABLE,
-		{ name: 'vaultId', value: pk },
-		undefined,
-		MAX_DELETE_ROWS + 2,
-		MAX_DELETE_ROWS + 2,
-		true,
-	);
-	const dataRows = rows.filter((row) => row.sk !== USAGE_SK);
-	const page = dataRows.slice(0, MAX_DELETE_ROWS);
-	// Physically delete exact versions instead of adding delete markers. Starting from the S3 prefix
-	// also catches unreferenced versions left by a write that failed before its DynamoDB commit.
-	const versions = await deleteObjectVersionsPage(CIPHERTEXT_BUCKET, prefix);
-	await batchDeleteItems(
-		SYNC_OPS_TABLE,
-		page.map((row) => ({ vaultId: pk, sk: row.sk })),
-	);
-	const hasMore = dataRows.length > MAX_DELETE_ROWS || versions.hasMore;
+	// One bounded page of the shared physical purge (sync/vault-purge.ts, also used by the
+	// RC-CLD-2.9 lapse sweep): index rows, exact S3 versions and delete markers under the prefix.
+	const { deleted, hasMore } = await purgeVaultPage(SYNC_OPS_TABLE, CIPHERTEXT_BUCKET, pk, prefix);
 	if (!hasMore) {
 		const purgedAt = nowIso();
 		const finished = await putItemConditional(
@@ -1081,7 +1055,7 @@ async function deleteVault(pk: string, prefix: string) {
 	}
 	return json(200, {
 		// Report physical progress even when only orphan/noncurrent S3 versions remained.
-		deleted: page.length + versions.deleted,
+		deleted,
 		hasMore,
 	});
 }

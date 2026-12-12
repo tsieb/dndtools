@@ -1789,6 +1789,10 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'settings.subscription.pastDue':
 		'El último pago falló. Actualiza tu tarjeta desde Gestionar facturación para conservar las funciones de nube.',
 	'settings.subscription.endedOn': 'Tu suscripción ha terminado. Estás en el plan gratuito.',
+	'settings.subscription.cloudDeletion':
+		'La copia cifrada de tu bóveda en la nube se eliminará el {date} salvo que vuelvas a suscribirte. Las campañas de tus dispositivos no se ven afectadas.',
+	'settings.subscription.cloudDeleted':
+		'La copia cifrada de tu bóveda en la nube debía eliminarse el {date}. Las campañas de tus dispositivos no se ven afectadas.',
 	'settings.subscription.noSubscription': 'Sin suscripción activa.',
 	'settings.subscription.manageBilling': 'Gestionar facturación',
 	'settings.subscription.manageAt': 'Gestionar en {host}',

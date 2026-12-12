@@ -24,6 +24,9 @@ const ENTRYPOINTS = [
 	// ADR-027 — the Stripe webhook: the only writer of paid entitlements. Its own bundle and IAM
 	// role, for the same reason as telemetry — an unauthenticated write surface shares nothing.
 	{ name: 'billing-webhook-handler', entry: 'src/billing/webhook.ts' },
+	// RC-CLD-2.9 — the scheduled lapse sweep (sync-api stack): deletes a lapsed vault's cloud copy
+	// 30 days after its paid plan ended. No HTTP surface; its own narrowly scoped role.
+	{ name: 'lapse-sweep', entry: 'src/billing/lapse-sweep.ts' },
 ];
 
 rmSync(out, { recursive: true, force: true });

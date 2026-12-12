@@ -19,6 +19,7 @@
  *
  * This text is not legal advice.
  */
+import { CLOUD_RETENTION_DAYS } from '@dndtools/core';
 
 export type LegalBlock = string | { list: string[] };
 
@@ -55,8 +56,8 @@ const PROD_IDENTITY: typeof DEV_IDENTITY = {
 	governingLaw: 'British Columbia, Canada',
 	// The day these terms reach production; move it with every substantive change.
 	effectiveDate: 'October 26, 2026',
-	// RC-CLD-2.9 builds the sweep that deletes a lapsed vault after this period.
-	cloudRetention: '30 days',
+	// RC-CLD-2.9: the lapse sweep deletes a lapsed vault after exactly this period (one constant).
+	cloudRetention: `${CLOUD_RETENTION_DAYS} days`,
 };
 
 export const LEGAL_IDENTITY =

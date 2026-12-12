@@ -42,6 +42,26 @@ Parameters:
     MaxValue: 250001
     Description: Maximum immutable operation rows per primary vault.
 
+  LapsePurgeMode:
+    Type: String
+    Default: 'off'
+    AllowedValues: ['off', 'dry-run', 'enforce']
+    Description: >-
+      RC-CLD-2.9 lapse sweep: deletes a vault's encrypted cloud copy 30 days after its paid plan
+      ended (the Terms' promise). off = schedule disabled, nothing runs (the default, and prod's
+      value until the operator sets it explicitly); dry-run = runs daily, logs what it would
+      delete, changes nothing (dev's default); enforce = deletes. infra/deploy.sh resolves it from
+      DNDTOOLS_LAPSE_PURGE_MODE, then SSM /<project>/<stage>/sync/lapse-purge-mode, then the stage
+      default. See docs/runbooks/stripe-billing.md § Cloud copy after a plan ends.
+  LapsePurgeMaxAccountsPerRun:
+    Type: Number
+    Default: 25
+    MinValue: 1
+    MaxValue: 500
+    Description: >-
+      Safety limit. When more accounts than this are due in one run, an enforcing sweep deletes
+      nothing and fails (alarm) until an operator has looked and raised the limit.
+
   ReserveLambdaConcurrency:
     Type: String
     Default: 'false'
@@ -73,6 +93,7 @@ Conditions:
   ShouldCreateAlarms: !Equals [!Ref CreateAlarms, 'true']
   ShouldReserveConcurrency: !Equals [!Ref ReserveLambdaConcurrency, 'true']
   IsProd: !Equals [!Ref Stage, prod]
+  LapseSweepScheduled: !Not [!Equals [!Ref LapsePurgeMode, 'off']]
 
 Globals:
   Function:
@@ -381,6 +402,106 @@ Resources:
             ApiId: !Ref SyncHttpApi
             Method: PUT
             Path: /vaults/{vaultId}/mode
+
+  # --- RC-CLD-2.9: the lapse sweep -------------------------------------------------------
+  # Once a day, deletes the encrypted cloud copy (index rows and every S3 version) of a vault whose
+  # paid plan ended 30 days ago without a new one, using the same physical purge as account
+  # deletion. The account, its login and local vaults stay. Reads the lapse index and entitlement
+  # rows from the app-api table; it can only delete lapse records there and can never write an
+  # entitlement. Safe by default: LapsePurgeMode=off disables the schedule (and the handler does
+  # nothing), dry-run only logs. See packages/cloud-fns/src/billing/lapse-sweep.ts.
+  LapseSweepFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/${ProjectName}/${Stage}/lambda/lapse-sweep'
+      RetentionInDays: !Ref LogRetentionDays
+
+  LapseSweepFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../packages/cloud-fns/build/lapse-sweep
+      Handler: index.handler
+      # Purges run in bounded pages and stop with a minute to spare; the next run resumes.
+      Timeout: 300
+      ReservedConcurrentExecutions: !If [ShouldReserveConcurrency, 1, !Ref 'AWS::NoValue']
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: WARN
+        LogGroup: !Ref LapseSweepFunctionLogGroup
+      Environment:
+        Variables:
+          LAPSE_PURGE_MODE: !Ref LapsePurgeMode
+          LAPSE_PURGE_MAX_ACCOUNTS: !Ref LapsePurgeMaxAccountsPerRun
+          SYNC_OPS_TABLE: !Ref SyncOpsTable
+          CIPHERTEXT_BUCKET: !Ref CiphertextBucket
+          APP_TABLE: !Sub '{{resolve:ssm:/${ProjectName}/${Stage}/app-api/table-name}}'
+      Policies:
+        - Statement:
+            # The vault purge: page through a vault's index partition and remove its rows; set,
+            # check and lift the usage fence.
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+              Resource: !GetAtt SyncOpsTable.Arn
+            - Effect: Allow
+              Action: s3:ListBucketVersions
+              Resource: !GetAtt CiphertextBucket.Arn
+            - Effect: Allow
+              Action: s3:DeleteObjectVersion
+              Resource: !Sub '${CiphertextBucket.Arn}/*'
+            # App table: read the lapse index and entitlement rows, delete lapse records. The
+            # leading-key condition keeps every call inside those two key spaces; there is no
+            # PutItem or UpdateItem, so the sweep can never change a plan.
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/{{resolve:ssm:/${ProjectName}/${Stage}/app-api/table-name}}'
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys: ['cloud-lapse', 'account#*']
+            - Effect: Allow
+              Action: dynamodb:DeleteItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/{{resolve:ssm:/${ProjectName}/${Stage}/app-api/table-name}}'
+              Condition:
+                ForAllValues:StringEquals:
+                  dynamodb:LeadingKeys: ['cloud-lapse']
+      Events:
+        Daily:
+          Type: Schedule
+          Properties:
+            # 09:17 UTC daily: early morning in Canada, off the hour.
+            Schedule: 'cron(17 9 * * ? *)'
+            State: !If [LapseSweepScheduled, ENABLED, DISABLED]
+            Description: RC-CLD-2.9 lapse sweep (deletes lapsed vaults' cloud copies after 30 days).
+            Input: '{}'
+
+  LapseSweepErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: ShouldCreateAlarms
+    Properties:
+      # A failed sweep means a promised deletion is late, or the safety limit refused a run with
+      # too many accounts due at once (look before raising LapsePurgeMaxAccountsPerRun).
+      AlarmDescription: Cloud-copy lapse sweep failed or refused to run.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref LapseSweepFn
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub '{{resolve:ssm:/${ProjectName}/${Stage}/ops/alerts-topic-arn}}'
 
   SyncFunctionErrorsAlarm:
     Type: AWS::CloudWatch::Alarm

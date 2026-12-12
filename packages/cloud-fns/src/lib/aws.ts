@@ -304,6 +304,33 @@ export async function deleteItem(table: string, key: Record<string, string>): Pr
 	await ddb.send(new DeleteItemCommand({ TableName: table, Key: toItem(key) }));
 }
 
+/** Conditional delete. Returns false only for a failed condition; AWS faults still throw. */
+export async function deleteItemConditional(
+	table: string,
+	key: Record<string, string>,
+	condition: ConditionalWrite,
+): Promise<boolean> {
+	try {
+		await ddb.send(
+			new DeleteItemCommand({
+				TableName: table,
+				Key: toItem(key),
+				ConditionExpression: condition.expression,
+				ExpressionAttributeNames: condition.names,
+				ExpressionAttributeValues: condition.values ? toItem(condition.values) : undefined,
+			}),
+		);
+		return true;
+	} catch (error) {
+		if (
+			error instanceof ConditionalCheckFailedException ||
+			(error as { name?: string })?.name === 'ConditionalCheckFailedException'
+		)
+			return false;
+		throw error;
+	}
+}
+
 export async function scanAll(table: string, limit = 200): Promise<Record<string, string>[]> {
 	const res = await ddb.send(new ScanCommand({ TableName: table, Limit: limit }));
 	return (res.Items ?? []).map((i) => fromItem(i)!).filter(Boolean);
