@@ -102,24 +102,22 @@ export function ReportAiResponse({
 						<Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
 							{t('common.action.cancel')}
 						</Button>
-						{hasAddress ? (
-							<>
-								<Button
-									variant={canOpen ? 'secondary' : 'primary'}
-									size="sm"
-									onClick={() => void copyDraft()}
-								>
-									{t('settings.assistant.reportCopy')}
-								</Button>
-								{canOpen && (
-									<Button variant="primary" size="sm" onClick={openDraft}>
-										{t('settings.assistant.reportOpenEmail')}
-									</Button>
-								)}
-							</>
-						) : (
+						{!hasAddress ? (
 							<Button variant="primary" size="sm" onClick={keepLocally}>
 								{t('settings.assistant.reportKeep')}
+							</Button>
+						) : canOpen ? (
+							<>
+								<Button variant="secondary" size="sm" onClick={() => void copyDraft()}>
+									{t('settings.assistant.reportCopy')}
+								</Button>
+								<Button variant="primary" size="sm" onClick={openDraft}>
+									{t('settings.assistant.reportOpenEmail')}
+								</Button>
+							</>
+						) : (
+							<Button variant="primary" size="sm" onClick={() => void copyDraft()}>
+								{t('settings.assistant.reportCopy')}
 							</Button>
 						)}
 					</>
