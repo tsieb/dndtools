@@ -28,6 +28,7 @@ interface WorkflowJob {
 }
 
 interface WorkflowFile {
+	on?: { workflow_dispatch?: { inputs?: Record<string, Record<string, unknown>> } };
 	env?: Record<string, string>;
 	jobs?: Record<string, WorkflowJob>;
 }
@@ -294,22 +295,31 @@ describe('CI guardrails', () => {
 		expect(release.env?.RELEASE_CHANNEL).toContain("|| 'preview'");
 		expect(configJob?.needs).toBe('verify');
 		expect(configJob?.if).toBe(
-			"github.event_name == 'workflow_dispatch' && inputs.channel == 'production'",
+			"github.event_name == 'workflow_dispatch' && (inputs.channel == 'production' || inputs.android_cloud)",
 		);
 		expect(configJob?.environment).toBe('production');
+		// The Google Play build: production always carries cloud to Android; preview/rc opt in, and a
+		// tag push never does (it must not wait on the production environment).
+		expect(release.on?.workflow_dispatch?.inputs?.android_cloud).toMatchObject({
+			type: 'boolean',
+			default: false,
+		});
+		expect(release.env?.ANDROID_CLOUD).toBe(
+			"${{ github.event_name == 'workflow_dispatch' && (inputs.channel == 'production' || inputs.android_cloud) && 'true' || 'false' }}",
+		);
 		expect(packageJob?.needs).toEqual(['verify', 'production-cloud-config']);
-		expect(packageJob?.if).toMatch(/^!cancelled\(\) && /);
-		expect(packageJob?.if).toContain("needs.verify.result == 'success'");
-		expect(packageJob?.if).toContain(
-			"github.event_name == 'workflow_dispatch' && inputs.channel == 'production'",
+		const packageIf = (packageJob?.if ?? '').replace(/\s+/g, ' ');
+		expect(packageIf).toMatch(/^!cancelled\(\) && /);
+		expect(packageIf).toContain("needs.verify.result == 'success'");
+		// Whenever the config job is meant to run it must have succeeded; otherwise it must be skipped.
+		expect(packageIf).toContain(
+			"(github.event_name == 'workflow_dispatch' && (inputs.channel == 'production' || inputs.android_cloud) && needs.production-cloud-config.result == 'success')",
 		);
-		expect(packageJob?.if).toContain(
-			"github.event_name != 'workflow_dispatch' || inputs.channel != 'production'",
+		expect(packageIf).toContain(
+			"((github.event_name != 'workflow_dispatch' || (inputs.channel != 'production' && !inputs.android_cloud)) && needs.production-cloud-config.result == 'skipped')",
 		);
-		expect(packageJob?.if).toContain("needs.production-cloud-config.result == 'success'");
-		expect(packageJob?.if).toContain("needs.production-cloud-config.result == 'skipped'");
 		expect(release.jobs?.package?.environment).toBe('desktop-release');
-		expect(draftJob?.needs).toEqual(['verify', 'package']);
+		expect(draftJob?.needs).toEqual(['verify', 'production-cloud-config', 'package']);
 		expect(draftJob?.if).toBe(
 			"${{ !cancelled() && needs.verify.result == 'success' && needs.package.result == 'success' }}",
 		);
@@ -379,6 +389,43 @@ describe('CI guardrails', () => {
 			'node --env-file=apps/gm-react/.env.local',
 		);
 		expect(promotionSteps[validationIndex]?.run).toContain('--required');
+
+		// The Android (Play) renderer is built from the same trusted coordinates as production desktop
+		// and must pass the production legal-placeholder gate, both in dist and in the synced APK assets.
+		const draftSteps = draftJob?.steps ?? [];
+		const stepIndex = (name: string) => draftSteps.findIndex((step) => step.name === name);
+		const androidDownload = stepIndex('Download trusted production cloud coordinates for Android');
+		const androidRequire = stepIndex('Require production cloud coordinates for Android');
+		const androidBuild = stepIndex('Build renderer and synchronize Capacitor');
+		const androidVerify = stepIndex(
+			'Verify the Android renderer carries production cloud and legal identity',
+		);
+		const gradleBuild = stepIndex('Run Android unit and lint gates and build signed packages');
+		expect(androidDownload).toBeGreaterThanOrEqual(0);
+		expect(androidRequire).toBe(androidDownload + 1);
+		expect(androidBuild).toBe(androidRequire + 1);
+		expect(androidVerify).toBe(androidBuild + 1);
+		expect(gradleBuild).toBeGreaterThan(androidVerify);
+		for (const index of [androidDownload, androidRequire, androidVerify]) {
+			expect(draftSteps[index]?.if).toBe("env.ANDROID_CLOUD == 'true'");
+		}
+		expect(draftSteps[androidDownload]?.with).toMatchObject({
+			name: 'production-cloud-config',
+			path: 'apps/gm-react',
+		});
+		expect(draftSteps[androidRequire]?.run).toContain("grep -qx 'VITE_CLOUD_STAGE=prod'");
+		expect(draftSteps[androidRequire]?.run).toContain('validate-cloud-env.mjs --required');
+		expect(draftSteps[androidVerify]?.run).toContain(
+			'node scripts/check-legal-placeholders.mjs apps/gm-react/dist',
+		);
+		expect(draftSteps[androidVerify]?.run).toContain(
+			'node scripts/check-legal-placeholders.mjs apps/gm-react/android/app/src/main/assets/public',
+		);
+		expect(
+			packageJob?.steps?.find(
+				(step) => step.name === 'Reject unresolved legal placeholders in the production renderer',
+			)?.if,
+		).toBe("env.RELEASE_CHANNEL == 'production'");
 
 		const releaseProtection = release.jobs?.['draft-release']?.steps?.find(
 			(step) => step.name === 'Protect published and signed releases from preview replacement',

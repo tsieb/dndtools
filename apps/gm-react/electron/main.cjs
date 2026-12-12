@@ -36,6 +36,7 @@ const {
 	installAppProtocol,
 } = require('./app-protocol.cjs');
 const { runStorageOriginMigration } = require('./storage-origin-migration.cjs');
+const { cloudApiCorsOrigins, withCloudCorsHeaders } = require('./cloud-cors.cjs');
 
 // Privileged schemes must be declared before app.ready. The packaged handler is installed only after
 // ready; development continues to load Vite over HTTP for HMR.
@@ -333,11 +334,18 @@ const WIDGET_SANDBOX_CSP = [
 	"form-action 'none'",
 ].join('; ');
 
+// Electron keeps one onHeadersReceived listener per session (a second call replaces the first), so
+// the app-origin CSP and the cloud API CORS answer (cloud-cors.cjs) share this listener.
 function applyCsp() {
 	const csp = buildCsp();
 	session.defaultSession.webRequest.onHeadersReceived(
-		{ urls: [`${APP_ORIGIN}/*`] },
+		{ urls: [`${APP_ORIGIN}/*`, 'https://*/*'] },
 		(details, cb) => {
+			if (!details.url.startsWith(`${APP_ORIGIN}/`)) {
+				const corsHeaders = withCloudCorsHeaders(details, packagedCloudCorsOrigins, APP_ORIGIN);
+				cb(corsHeaders ? { responseHeaders: corsHeaders } : {});
+				return;
+			}
 			// The sandbox document is the one response on this origin that must NOT carry the app policy.
 			const isSandboxDocument = (() => {
 				try {
@@ -369,6 +377,8 @@ const FIXED_NETWORK_ORIGINS = new Set([
 const approvedAiOrigins = new Set();
 const packagedNetworkOrigins = new Set();
 const packagedAiOrigins = new Set();
+/** @type {Set<string>} */
+let packagedCloudCorsOrigins = new Set();
 
 function readPackagedNetworkPolicy() {
 	if (!app.isPackaged) return;
@@ -394,6 +404,7 @@ function readPackagedNetworkPolicy() {
 		};
 		addOrigins(policy.cloudOrigins, packagedNetworkOrigins);
 		addOrigins(policy.aiOrigins, packagedAiOrigins);
+		packagedCloudCorsOrigins = cloudApiCorsOrigins(packagedNetworkOrigins);
 	} catch {
 		// A package with no valid policy remains local-only; never fall back to a wildcard.
 	}

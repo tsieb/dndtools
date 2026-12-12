@@ -17,6 +17,11 @@ const {
 	isAllowedMigratedPreference,
 	validateLegacySchema,
 } = require('../../apps/gm-react/electron/storage-origin-migration.cjs');
+const {
+	CLOUD_CORS_ALLOW_HEADERS,
+	cloudApiCorsOrigins,
+	withCloudCorsHeaders,
+} = require('../../apps/gm-react/electron/cloud-cors.cjs');
 const mainPath = fileURLToPath(new URL('../../apps/gm-react/electron/main.cjs', import.meta.url));
 const builderPath = fileURLToPath(
 	new URL('../../apps/gm-react/electron-builder.yml', import.meta.url),
@@ -234,5 +239,105 @@ describe('packaged Electron hardening policy', () => {
 
 		expect(config.mac.extendInfo.NSLocalNetworkUsageDescription).toContain('local network');
 		expect(config.mac.extendInfo.NSBonjourServices).toContain('_dndtools._tcp');
+	});
+});
+
+describe('packaged Electron cloud API CORS', () => {
+	const SYNC = 'https://abc123.execute-api.ca-central-1.amazonaws.com';
+	const APP = 'https://d111111abcdef8.cloudfront.net';
+	const COGNITO = 'https://cognito-idp.ca-central-1.amazonaws.com';
+	const apiOrigins = cloudApiCorsOrigins([
+		'wss://ws.example.com',
+		SYNC,
+		APP,
+		COGNITO,
+		'https://example.com/with-path',
+		'http://plain.example.com',
+		42,
+	]);
+
+	it('answers only for the exact HTTPS API origins compiled into the build', () => {
+		expect([...apiOrigins].sort()).toEqual([APP, SYNC].sort());
+		expect(cloudApiCorsOrigins([])).toEqual(new Set());
+	});
+
+	it('lets the app origin read an API response without credentials', () => {
+		const headers = withCloudCorsHeaders(
+			{
+				url: `${SYNC}/prod/vaults/v1/operations?since=3`,
+				method: 'GET',
+				responseHeaders: {
+					'content-type': ['application/json'],
+					'access-control-allow-origin': ['https://lamplight.click'],
+					'Access-Control-Allow-Credentials': ['true'],
+					vary: ['Accept-Encoding'],
+				},
+			},
+			apiOrigins,
+			APP_ORIGIN,
+		);
+		expect(headers).toEqual({
+			'content-type': ['application/json'],
+			Vary: ['Accept-Encoding, Origin'],
+			'Access-Control-Allow-Origin': ['dndtools://app'],
+		});
+	});
+
+	it('answers a preflight with the methods and headers the APIs declare', () => {
+		const headers = withCloudCorsHeaders(
+			{ url: `${APP}/entitlements`, method: 'OPTIONS', responseHeaders: {} },
+			apiOrigins,
+			APP_ORIGIN,
+		);
+		expect(headers?.['Access-Control-Allow-Origin']).toEqual(['dndtools://app']);
+		expect(headers?.['Access-Control-Allow-Methods']?.[0]).toContain('PUT');
+		expect(headers?.['Access-Control-Allow-Headers']).toEqual([CLOUD_CORS_ALLOW_HEADERS]);
+		expect(headers?.Vary).toEqual(['Origin']);
+		// Same list the API Gateway CORS configurations allow.
+		for (const stack of ['sync-api', 'app-api']) {
+			const template = parse(
+				readFileSync(
+					fileURLToPath(new URL(`../../infra/${stack}/template.yaml`, import.meta.url)),
+					'utf8',
+				),
+				{ logLevel: 'silent' },
+			) as {
+				Resources: Record<
+					string,
+					{ Type?: string; Properties?: { CorsConfiguration?: { AllowHeaders?: string[] } } }
+				>;
+			};
+			const api = Object.values(template.Resources).find(
+				(resource) => resource.Type === 'AWS::Serverless::HttpApi',
+			);
+			const allowed = api?.Properties?.CorsConfiguration?.AllowHeaders ?? [];
+			expect(allowed.length, stack).toBeGreaterThan(0);
+			for (const header of allowed) {
+				expect(CLOUD_CORS_ALLOW_HEADERS.split(', '), `${stack} ${header}`).toContain(header);
+			}
+		}
+	});
+
+	it('leaves every other response untouched', () => {
+		for (const url of [
+			`${COGNITO}/`,
+			'https://api.open5e.com/v2/spells/',
+			`${SYNC.replace('https:', 'http:')}/prod/vaults`,
+			'https://abc123.execute-api.ca-central-1.amazonaws.com.evil.example/prod',
+			'not a url',
+		]) {
+			expect(withCloudCorsHeaders({ url, method: 'GET' }, apiOrigins, APP_ORIGIN), url).toBeNull();
+		}
+	});
+
+	it('shares the one onHeadersReceived listener with the app CSP', () => {
+		const source = readFileSync(mainPath, 'utf8');
+		// Electron keeps only the last listener per session event; a second registration would
+		// silently drop the CSP or the CORS answer.
+		expect(source.match(/webRequest\.onHeadersReceived\(/g)).toHaveLength(1);
+		expect(source).toContain('withCloudCorsHeaders(details, packagedCloudCorsOrigins, APP_ORIGIN)');
+		expect(source).toContain(
+			'packagedCloudCorsOrigins = cloudApiCorsOrigins(packagedNetworkOrigins)',
+		);
 	});
 });

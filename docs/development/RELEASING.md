@@ -70,6 +70,9 @@ A production desktop candidate is dispatched manually for an existing tag with c
 `APPLE_TEAM_ID`, `WINDOWS_CSC_LINK`, `WINDOWS_CSC_KEY_PASSWORD`. Packaging verifies the macOS
 signature and notarization ticket and the Windows Authenticode signature; a missing credential fails
 the job. Auto-update accepts only packages whose signature matches ([PLATFORMS.md](../architecture/PLATFORMS.md)).
+The production channel also builds the Android packages with production cloud. To build the Google
+Play package without signed desktop installers, dispatch a `preview` or `rc` run with
+`android_cloud` ticked ([Android runbook §6](../runbooks/android-alpha.md#6-the-google-play-build-production-cloud)).
 
 ## 5. Promote cloud and web to production
 

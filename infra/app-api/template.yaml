@@ -332,12 +332,23 @@ Resources:
         # the malformed key and configures NO CORS AT ALL. That fails silently — the stack deploys
         # green and only the browser notices. Conditioning individual *elements* is fine, since
         # CloudFormation resolves AWS::NoValue by dropping that entry from the list.
-        # No 'dndtools://app' here: API Gateway rejects a custom-scheme origin outright
-        # ("Invalid format for origin"), which fails the whole stack update. The desktop and
-        # mobile builds are not browsers and are not subject to CORS, so they never needed it.
+        # Packaged shells are browsers for CORS purposes too: their renderers send an Origin and
+        # the WebView/Chromium enforces the answer.
+        # - Android (Capacitor, androidScheme 'https', default hostname) runs at https://localhost
+        #   in every stage. Listing it adds no ambient authority: every route authenticates with a
+        #   bearer token in the Authorization header, never a cookie, and AllowCredentials stays
+        #   off, so a page some other program serves at https://localhost gains nothing it could not
+        #   already do from curl. Do not change Capacitor's hostname to narrow this: the WebView's
+        #   IndexedDB vault is keyed to the origin, so installed apps would lose local data.
+        # - Electron (dndtools://app) cannot be listed: API Gateway rejects a custom-scheme origin
+        #   outright ("Invalid format for origin"), which fails the whole stack update. The packaged
+        #   desktop main process answers CORS for its own renderer instead
+        #   (apps/gm-react/electron/cloud-cors.cjs).
+        # tests/unit/cloud-cors-origins.test.ts pins this list for both APIs.
         AllowOrigins:
           - !If [IsProd, !Ref 'AWS::NoValue', 'http://localhost:5273']
           - !If [IsProd, !Ref 'AWS::NoValue', 'http://localhost:4273']
+          - 'https://localhost'
           - !Ref WebOrigin
         AllowHeaders:
           - authorization
