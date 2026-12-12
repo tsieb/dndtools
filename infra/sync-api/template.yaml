@@ -456,11 +456,14 @@ Resources:
               Resource: !Sub '${CiphertextBucket.Arn}/*'
             # App table: read the lapse index and entitlement rows, delete lapse records. The
             # leading-key condition keeps every call inside those two key spaces; there is no
-            # PutItem or UpdateItem, so the sweep can never change a plan.
+            # PutItem or UpdateItem, so the sweep can never change a plan. ConditionCheckItem
+            # (read-only) lets the transaction that begins a purge re-check the entitlement row
+            # atomically with the fence in the sync table.
             - Effect: Allow
               Action:
                 - dynamodb:Query
                 - dynamodb:GetItem
+                - dynamodb:ConditionCheckItem
               Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/{{resolve:ssm:/${ProjectName}/${Stage}/app-api/table-name}}'
               Condition:
                 ForAllValues:StringLike:

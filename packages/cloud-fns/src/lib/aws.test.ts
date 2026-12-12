@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { toItem, fromItem, postToConnection } from './aws.ts';
+import { ddb, toItem, fromItem, guardedPut, postToConnection } from './aws.ts';
 
 describe('DynamoDB marshalling (toItem / fromItem)', () => {
 	it('marshals strings to {S} and numbers to {N} (stringified)', () => {
@@ -65,5 +65,70 @@ describe('postToConnection', () => {
 		await expect(postToConnection(client, 'conn', { type: 'ping' })).rejects.toMatchObject({
 			name: 'InternalServerError',
 		});
+	});
+});
+
+describe('guardedPut (a Put that commits only while a row in another table still matches)', () => {
+	const guard = {
+		table: 'app',
+		key: { pk: 'account#u', sk: 'entitlement' },
+		condition: { expression: '#l = :l', names: { '#l': 'cloudLapsedAt' }, values: { ':l': 'T' } },
+	};
+	const condition = { expression: 'attribute_exists(#v)', names: { '#v': 'vaultId' } };
+	const canceled = (...codes: string[]) =>
+		Object.assign(new Error('canceled'), {
+			name: 'TransactionCanceledException',
+			CancellationReasons: codes.map((Code) => ({ Code })),
+		});
+
+	it('sends one transaction: the ConditionCheck on the guard row, then the conditional Put', async () => {
+		const send = vi.spyOn(ddb, 'send').mockResolvedValueOnce({} as never);
+		await expect(guardedPut('ops', { vaultId: 'v', sk: 's' }, condition, guard)).resolves.toBe(
+			true,
+		);
+		const input = (
+			send.mock.calls[0]![0] as unknown as {
+				input: {
+					TransactItems: Array<Record<string, { TableName: string; ConditionExpression: string }>>;
+				};
+			}
+		).input;
+		expect(input.TransactItems.map((item) => Object.keys(item)[0])).toEqual([
+			'ConditionCheck',
+			'Put',
+		]);
+		expect(input.TransactItems[0]!.ConditionCheck).toMatchObject({
+			TableName: 'app',
+			ConditionExpression: '#l = :l',
+		});
+		expect(input.TransactItems[1]!.Put).toMatchObject({ TableName: 'ops' });
+		send.mockRestore();
+	});
+
+	it('returns false when either condition fails, and retries a transaction conflict', async () => {
+		const send = vi
+			.spyOn(ddb, 'send')
+			.mockRejectedValueOnce(canceled('ConditionalCheckFailed', 'None'))
+			.mockRejectedValueOnce(canceled('None', 'TransactionConflict'))
+			.mockResolvedValueOnce({} as never);
+		await expect(guardedPut('ops', { vaultId: 'v', sk: 's' }, condition, guard)).resolves.toBe(
+			false,
+		);
+		await expect(guardedPut('ops', { vaultId: 'v', sk: 's' }, condition, guard)).resolves.toBe(
+			true,
+		);
+		send.mockRestore();
+	});
+
+	it('rethrows service faults instead of reporting a failed condition', async () => {
+		const send = vi
+			.spyOn(ddb, 'send')
+			.mockRejectedValueOnce(canceled('ThrottlingError', 'None'))
+			.mockRejectedValueOnce(Object.assign(new Error('boom'), { name: 'InternalServerError' }));
+		await expect(guardedPut('ops', { vaultId: 'v', sk: 's' }, condition, guard)).rejects.toThrow();
+		await expect(guardedPut('ops', { vaultId: 'v', sk: 's' }, condition, guard)).rejects.toThrow(
+			'boom',
+		);
+		send.mockRestore();
 	});
 });

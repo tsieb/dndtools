@@ -70,11 +70,18 @@ describe('RC-CLD-2.9 lapse sweep deployment', () => {
 
 	it('can read lapse records and entitlements but never write an entitlement', () => {
 		const appActions = onAppTable.flatMap(actions);
+		// ConditionCheckItem only evaluates a condition (the purge's start transaction re-checks the
+		// entitlement); it can never write the row.
 		expect(appActions.sort()).toEqual([
+			'dynamodb:ConditionCheckItem',
 			'dynamodb:DeleteItem',
 			'dynamodb:GetItem',
 			'dynamodb:Query',
 		]);
+		const check = onAppTable.find((s) => actions(s).includes('dynamodb:ConditionCheckItem'))!;
+		expect(check.Condition).toEqual({
+			'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['cloud-lapse', 'account#*'] },
+		});
 		for (const statement of onAppTable)
 			expect(Object.values(statement.Condition ?? {})[0]).toHaveProperty('dynamodb:LeadingKeys');
 		const del = onAppTable.find((s) => actions(s).includes('dynamodb:DeleteItem'))!;

@@ -23,7 +23,9 @@ export const CLOUD_LAPSE_PK = 'cloud-lapse';
 /** `<lapsedAt ISO>#<sub>` sorts by lapse time, so "due by T" is a range query. */
 export const cloudLapseSk = (lapsedAt: string, sub: string) => `${lapsedAt}#${sub}`;
 
-const PAID_PLANS: ReadonlySet<string> = new Set(['lantern', 'beacon']);
+/** The plans that grant cloud sync (and so keep the cloud copy). */
+export const PAID_PLAN_IDS = ['lantern', 'beacon'] as const;
+const PAID_PLANS: ReadonlySet<string> = new Set(PAID_PLAN_IDS);
 
 /** True when the row currently grants a paid (cloud) plan. */
 export function rowHasPaidPlan(row: Record<string, string> | undefined): boolean {

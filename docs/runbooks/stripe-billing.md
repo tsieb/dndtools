@@ -175,6 +175,17 @@ account's entitlement row, and deletes the primary vault's index rows and every 
 the row is still on the free plan, not deleted, and names the same lapse time. Accounts that never
 paid have no record and are never read.
 
+Deletion of a vault begins in one step that cannot race a resubscription: the sweep first fences the
+vault (backup writes refused), then a single DynamoDB transaction re-checks the entitlement row and
+marks the fence `deletionStartedAt`. If the customer subscribed again before that transaction, the
+purge is called off, the fence is lifted and nothing is deleted. Once deletion has begun it is
+always finished, so a half-deleted copy is never reopened; the account then syncs into an empty
+vault from its local vaults. Each fenced vault also has an in-flight record in the sync table
+(`cloud-lapse-purges` partition), and every run resolves those first: it resumes a purge that is
+still due, and for an account that subscribed again (or lapsed again later, or was deleted) it lifts
+a fence on which deletion had not begun, or finishes one that had. An account deletion's own fence
+is never touched.
+
 **Modes** (`LapsePurgeMode` on the sync-api stack):
 
 | Mode      | What happens                                                      | Default for |
@@ -206,9 +217,13 @@ infra/deploy.sh sync-api prod`.
 makes an enforcing run delete nothing and fail, which fires the alarm: check for a mass downgrade
 (for example a wrong price config) before raising the parameter. Each purge stops with a minute of
 the five-minute budget to spare and resumes the next day, with writes to that vault refused in
-between. A vault whose account is being deleted is left to the account-deletion flow. The sweep's
-role can read entitlement rows and lapse records and delete lapse records, and nothing else in the
-app table, so it can never change a plan.
+between. If the customer subscribes again during that pause, the next run finishes the purge and
+lifts the fence, so a newly paid account's backups can be refused for up to a day while the sweep
+enforces. Switching the mode to `off` or `dry-run` with a purge in flight leaves its fence in place
+until the sweep enforces again. A vault whose account is being deleted is left to the
+account-deletion flow. The sweep's role can read entitlement rows and lapse records, check a
+condition on an entitlement row, and delete lapse records, and nothing else in the app table, so it
+can never change a plan.
 
 Cost: one scheduled Lambda run a day and, in prod, one more alarm ($0.10/month past the free ten).
 
