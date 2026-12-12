@@ -68,6 +68,7 @@ vi.mock('../../app/useViewport', async (importOriginal) => ({
 const { Graph } = await import('../Graph');
 const { FiltersPanel } = await import('../knowledge/Filters');
 const { CommandPalette } = await import('../../app/CommandPalette');
+const { HandoutsSection } = await import('../play/Handouts');
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
@@ -207,6 +208,21 @@ describe('RC-KNW-6.2 — one kind vocabulary', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it('Companion handouts: a shared faction is badged Faction', async () => {
+		const item = ashenHand();
+		const handout = {
+			id: item.id,
+			kind: item.kind,
+			title: item.title,
+			body: '',
+			fields: item.fields,
+			updatedAt: '2026-01-01T00:00:00.000Z',
+		};
+		await mount(<HandoutsSection data={{ handouts: [handout] } as never} />);
+		expect(textOf(container)).toContain(`${TITLE}Faction`);
+		expect(container.textContent).not.toContain('Story entry');
 	});
 
 	it('[[ autocomplete: the suggestion row says Faction', () => {
