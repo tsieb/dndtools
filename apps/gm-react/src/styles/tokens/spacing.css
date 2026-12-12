@@ -24,6 +24,11 @@
 	--space-20: 5rem; /* 80px */
 	--space-24: 6rem; /* 96px */
 
+	/* The phone page gutter (screen-kit's `Page`, ≤640px). Off the 4px grid on purpose: it is the
+	 * gutter the phone pages were laid out on, named so that chrome above a page (the Player view's
+	 * vitals bar) lines up with it instead of guessing. */
+	--page-gutter-phone: 0.875rem; /* 14px */
+
 	/* Component structural tokens built from the scale. */
 	--component-button-px: var(--space-4);
 	--component-button-py: var(--space-2);
