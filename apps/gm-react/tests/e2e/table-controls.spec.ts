@@ -63,9 +63,9 @@ for (const width of CONSTRAINED) {
 		await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 		// From the rail up the trigger says what it is; a 375px phone bar keeps the named glyph.
 		if (width > 640) await expect(trigger).toHaveText('Table controls');
-		// Help shares the top bar on every tier, the phone included (UX third pass: the phone's own
-		// Help row above the tab bar is gone).
-		await expect(header(page).getByRole('button', { name: 'Help', exact: true })).toHaveCount(1);
+		await expect(header(page).getByRole('button', { name: 'Help', exact: true })).toHaveCount(
+			width > 640 ? 1 : 0,
+		);
 
 		await trigger.click();
 		await expect(sheet(page)).toBeVisible();

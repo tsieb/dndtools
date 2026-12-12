@@ -3,8 +3,9 @@ import { gotoRoute, markOnboarded, seedFresh } from './_helpers';
 
 // RC-DOC-1.3 — the user guides (twelve since RC-UX-6.6) ship inside the app and are read from the Help menu, so the
 // acceptance ("every page reachable from the Help menu") is a navigation claim, not a file claim.
-// `help-menu.spec.ts` covers the menu itself; this spec covers the Help trigger on each tier and the
-// guide dialog's own open/read/return path.
+// `help-menu.spec.ts` covers the menu itself at phone width; this spec covers the part that width
+// cannot see: the Help trigger on the tiers that never mount `Footer.tsx`, and the guide dialog's
+// own open/read/return path.
 
 const GUIDES = [
 	'Getting started',
@@ -40,8 +41,8 @@ for (const tier of TIERS) {
 
 		test('every guide opens from the Help menu and returns to it', async ({ page }) => {
 			const trigger = page.getByRole('button', { name: 'Help', exact: true });
-			// One trigger per tier, never two: a duplicated Help control would break the consistent
-			// location (the phone's old row above the tab bar is gone; Help is in the top bar everywhere).
+			// One trigger per tier, never two: the phone's footer row and the top bar's launcher are
+			// mutually exclusive, and a duplicated Help control would break the consistent location.
 			await expect(trigger).toHaveCount(1);
 
 			for (const title of GUIDES) {

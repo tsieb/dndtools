@@ -5,17 +5,14 @@ import { BottomTabBar } from '../../ds';
 import { useI18n } from '../../i18n';
 import { routeOwner } from '../nav';
 import { T } from '../screen-kit';
+import { HelpTrigger } from '../help/HelpMenu';
 import { PHONE_TABS, sectionPath } from './sections';
 import { MoreSheet } from './MoreSheet';
 import { ScreensSheet } from './ScreensSheet';
 import { useSessionPosture } from './session-posture';
 
 /** Phone (≤640px, IA-1): Screens, Characters, Maps + "More". Screens and More each open a sheet;
- * Characters and Maps navigate.
- *
- * Help is NOT here. It used to sit in its own always-on row above the tab bar (RC-UX-3.4), which cost
- * a phone ~45px of every screen; it now has the same top-bar place as on every other tier
- * (`TopBar.tsx`), still the same location on every screen (WCAG 3.2.6) and still worded "Help". */
+ * Characters and Maps navigate. */
 export function Footer() {
 	const runtime = useRuntime();
 	const { t } = useI18n();
@@ -57,6 +54,23 @@ export function Footer() {
 						: t('shell.sessionLive')}
 				</aside>
 			)}
+			{/* RC-UX-3.4 — an always-reachable Help affordance in the SAME location on every phone screen
+			    (WCAG 3.2.6 consistent help): a slim row directly above the tab bar, in-flow so it never
+			    overlaps the top bar's own controls (RC-STB-2.6's "Table controls" sheet trigger sits in
+			    that corner already). Desktop and rail reach the same menu from the top bar; both triggers
+			    open the shell's one `HelpHost` (RC-UX-6.1). The row says Help in words (RC-UX-6.6), so
+			    "open Help" in a guide points at something a lost GM can read. */}
+			<div
+				style={{
+					flex: '0 0 auto',
+					display: 'flex',
+					justifyContent: 'flex-end',
+					padding: '4px max(8px, var(--safe-area-right, 0px)) 4px 8px',
+					borderTop: `1px solid ${T.bd}`,
+				}}
+			>
+				<HelpTrigger variant="ghost" />
+			</div>
 			<BottomTabBar
 				style={{ '--color-text-tertiary': T.sub } as CSSProperties}
 				items={[
