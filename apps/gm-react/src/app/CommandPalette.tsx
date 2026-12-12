@@ -312,6 +312,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 			.filter((s) => isNavSectionVisible(s.id, vaultState))
 			// Android (Google Play) shows no plan offers, so Plans & cloud is no destination there.
 			.filter((s) => s.id !== 'pricing' || billingShowsPlanOffers())
+			// A release build shows a coming-soon area (Maps, Community) behind a "Coming soon" page;
+			// the sidebar still names it with that badge, but jump-anywhere offers only real places.
+			.filter((s) => !isRouteComingSoon(s.path))
 			.map((s) => ({
 				id: `nav:${s.id}`,
 				kind: 'destination' as const,

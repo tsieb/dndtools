@@ -1,7 +1,14 @@
 import { Badge, Button, Icon } from '../../ds';
 import { Panel, T, eb } from '../../app/screen-kit';
 import { useI18n } from '../../i18n';
-import { KIND_COLOR, KIND_ICON, KIND_LABEL, opensInStory, REL_LABEL } from './presentation';
+import {
+	KIND_COLOR,
+	KIND_ICON,
+	KIND_LABEL,
+	opensInComingSoon,
+	opensInStory,
+	REL_LABEL,
+} from './presentation';
 import type { GraphVisualization, GraphVizNode } from '@dndtools/core';
 export function GraphInspector({
 	selNode,
@@ -75,13 +82,27 @@ export function GraphInspector({
 				</div>
 			)}
 			<div style={{ marginTop: 'var(--space-2)' }}>
-				<Button variant="primary" size="sm" icon="chevron-right" onClick={() => openNode(selNode)}>
-					{opensInStory(selNode)
-						? t('graph.openInStory')
-						: selNode.entity === 'map' || selNode.entity === 'poi'
-							? t('graph.openInMaps')
-							: t('graph.openNote')}
-				</Button>
+				{opensInComingSoon(selNode) ? (
+					<div
+						style={{ font: `var(--text-sm) ${T.sans}`, color: T.ter }}
+						data-testid="graph-maps-coming-soon"
+					>
+						{t('graph.mapsComingSoon')}
+					</div>
+				) : (
+					<Button
+						variant="primary"
+						size="sm"
+						icon="chevron-right"
+						onClick={() => openNode(selNode)}
+					>
+						{opensInStory(selNode)
+							? t('graph.openInStory')
+							: selNode.entity === 'map' || selNode.entity === 'poi'
+								? t('graph.openInMaps')
+								: t('graph.openNote')}
+					</Button>
+				)}
 			</div>
 			<div style={{ ...eb, marginTop: 'var(--space-2)' }}>
 				{t('graph.connections', { count: selEdges.length })}

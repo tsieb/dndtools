@@ -14,6 +14,7 @@ import { T } from '../../../screen-kit';
 import { MapCanvas } from '../../../map/canvas/MapCanvas';
 import { clamp01 } from '../../../map/mapVocab';
 import { Muted, bodyWrap, cfg } from '../../../widget-body-kit';
+import { isRouteComingSoon } from '../../../releaseScope';
 import type { WidgetTemplateProps } from '../shared';
 import { declares, detailOf, useWidgetCommandRunner } from './boardData';
 
@@ -176,10 +177,12 @@ export function MapViewTemplate({ widget, definition, data, onCommand }: WidgetT
 	const canProject =
 		declares(widget, 'session.set-active-map') && declares(widget, 'session.project-active-map');
 	// "Open in map editor" is the definition's open-entity map intent, if it declares one.
-	const openIntent =
-		(definition?.intents ?? []).find(
-			(intent) => intent.kind === 'open-entity' && intent.entityKind === 'map',
-		) ?? null;
+	// A release build has no map builder to open (releaseScope.ts), so it offers no such action.
+	const openIntent = isRouteComingSoon('/atlas')
+		? null
+		: ((definition?.intents ?? []).find(
+				(intent) => intent.kind === 'open-entity' && intent.entityKind === 'map',
+			) ?? null);
 
 	async function run(
 		commandType: string,

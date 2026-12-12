@@ -12,6 +12,7 @@ import {
 } from '@dndtools/core';
 import { T } from '../../app/screen-kit';
 import { useRuntime } from '../../runtime/RuntimeContext';
+import { isRouteComingSoon } from '../../app/releaseScope';
 import type { MessageKey } from '../../i18n';
 
 // RC-KNW-6.2 — GraphVizNode.kind is the core's kind word (`kindWordFor`), so the legend, canvas,
@@ -291,6 +292,15 @@ export function useGraphHealth(
 /** RC-KNW-6.2 — whether opening a node goes to Story: a quest or faction object, nothing else. */
 export function opensInStory(n: Pick<GraphVizNode, 'kind' | 'entity'>): boolean {
 	return n.entity === 'object' && (n.kind === 'quest' || n.kind === 'faction');
+}
+
+/**
+ * Whether a node opens only in a coming-soon area: a map or a place opens in Maps, which a release
+ * build shows as "Coming soon" (releaseScope.ts). The inspector then says so instead of offering
+ * an Open button that leads nowhere.
+ */
+export function opensInComingSoon(n: Pick<GraphVizNode, 'entity'>): boolean {
+	return (n.entity === 'map' || n.entity === 'poi') && isRouteComingSoon('/atlas');
 }
 
 export function useOpenGraphNode(viewActorId: string) {

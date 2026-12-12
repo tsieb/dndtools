@@ -64,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	container.remove();
+	vi.unstubAllEnvs();
 });
 
 interface Fixture {
@@ -265,5 +266,45 @@ describe('the map tile acts only through its declared commands', () => {
 		);
 		expect(labels).not.toContain('Project to players');
 		expect(labels).not.toContain('Hide combat overlay');
+	});
+});
+
+describe('the map tile and the coming-soon map builder', () => {
+	/** The DM's own home-board map tile, with its definition's open-entity intent. */
+	function dmLabels(): string[] {
+		const { state: seeded, sharedMapId } = fixture();
+		const placed = dispatchCommand(seeded, makeEnvironment(), {
+			type: 'command-center.ensure-home',
+			actorId: DM_ACTOR.id,
+			payload: {},
+		});
+		if (placed.status !== 'accepted') throw new Error(placed.rejection.message);
+		const board = placed.nextState.scenes.scenes[placed.nextState.commandCenter.homeSceneId!]!;
+		const instance = board.widgets.find((widget) => widget.type === 'map')!;
+		runtimeRef.state = placed.nextState;
+		runtimeRef.defaultActorId = DM_ACTOR.id;
+		runtimeRef.activeActorId = DM_ACTOR.id;
+		act(() =>
+			root.render(
+				<I18nProvider>
+					<MapTile widget={{ ...tile(sharedMapId), id: instance.id }} onCommand={() => {}} />
+				</I18nProvider>,
+			),
+		);
+		return Array.from(container.querySelectorAll('button')).map(
+			(button) => button.getAttribute('aria-label') ?? '',
+		);
+	}
+
+	it('offers Open in editor on the dev server', () => {
+		expect(dmLabels()).toContain('Open in editor');
+	});
+
+	it('offers no way into the map builder in a release build, where it is coming soon', () => {
+		vi.stubEnv('VITE_COMING_SOON', '1');
+		const labels = dmLabels();
+		expect(labels).not.toContain('Open in editor');
+		// The tile itself, a released surface, keeps its other controls.
+		expect(labels).toContain('Hide combat overlay');
 	});
 });
