@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import Stripe from 'stripe';
 
@@ -82,7 +83,8 @@ vi.mock('../lib/aws.ts', () => {
 const runtimeMod = await import('./runtime.ts');
 const { assembleBillingRuntime, parseBillingSettings, resetBillingRuntimeCache } = runtimeMod;
 const ent = await import('./entitlements.ts');
-const { handler: webhook } = await import('./webhook.ts');
+const { handler: webhook, HANDLED_EVENTS } = await import('./webhook.ts');
+const reversals = await import('./reversals.ts');
 
 const SECRET_KEY = 'sk_test_' + 'a'.repeat(24);
 const WEBHOOK_SECRET = 'whsec_' + 'b'.repeat(32);
@@ -96,19 +98,51 @@ const CONFIG = JSON.stringify({ version: 1, livemode: false, prices: PRICES });
 const stripeFake = vi.hoisted(() => ({
 	subscriptions: new Map<string, unknown>(),
 	retrieveCalls: [] as string[],
+	charges: new Map<string, unknown>(),
+	disputes: new Map<string, unknown>(),
+	invoices: new Map<string, unknown>(),
+	/** PaymentIntent id → the invoice ids its invoice payments name. */
+	invoicePayments: new Map<string, string[]>(),
+	cancelCalls: [] as Array<{ id: string; params: unknown; options: unknown }>,
 }));
+const missing = (what: string) =>
+	Object.assign(new Error(`No such ${what}`), { code: 'resource_missing' });
 function fakeStripe(): Stripe {
 	const real = new Stripe(SECRET_KEY);
+	const lookup = (map: Map<string, unknown>, what: string) => async (id: string) => {
+		const found = map.get(id);
+		if (!found) throw missing(what);
+		return found;
+	};
 	return {
 		webhooks: real.webhooks,
 		subscriptions: {
 			retrieve: async (id: string) => {
 				stripeFake.retrieveCalls.push(id);
 				const sub = stripeFake.subscriptions.get(id);
-				if (!sub)
-					throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' });
+				if (!sub) throw missing('subscription');
 				return sub;
 			},
+			cancel: async (id: string, params: unknown, options: unknown) => {
+				stripeFake.cancelCalls.push({ id, params, options });
+				const sub = stripeFake.subscriptions.get(id) as Record<string, unknown> | undefined;
+				if (!sub) throw missing('subscription');
+				if (sub.status === 'canceled') throw new Error('subscription is already canceled');
+				const cancelled = { ...sub, status: 'canceled', ended_at: 1_790_000_000 };
+				stripeFake.subscriptions.set(id, cancelled);
+				return cancelled;
+			},
+		},
+		charges: { retrieve: lookup(stripeFake.charges, 'charge') },
+		disputes: { retrieve: lookup(stripeFake.disputes, 'dispute') },
+		invoices: { retrieve: lookup(stripeFake.invoices, 'invoice') },
+		invoicePayments: {
+			list: async (params: { payment: { payment_intent: string } }) => ({
+				object: 'list',
+				data: (stripeFake.invoicePayments.get(params.payment.payment_intent) ?? []).map(
+					(invoice) => ({ object: 'invoice_payment', invoice }),
+				),
+			}),
 		},
 	} as unknown as Stripe;
 }
@@ -169,6 +203,11 @@ beforeEach(() => {
 	store.items.clear();
 	stripeFake.subscriptions.clear();
 	stripeFake.retrieveCalls.length = 0;
+	stripeFake.charges.clear();
+	stripeFake.disputes.clear();
+	stripeFake.invoices.clear();
+	stripeFake.invoicePayments.clear();
+	stripeFake.cancelCalls.length = 0;
 	resetBillingRuntimeCache(
 		assembleBillingRuntime({
 			secretKey: SECRET_KEY,
@@ -585,5 +624,275 @@ describe('webhook Lambda', () => {
 		e.isBase64Encoded = true;
 		expect((await call(e)).status).toBe(200);
 		expect(row()).toMatchObject({ plan: 'lantern' });
+	});
+});
+
+describe('refunds and disputes end the plan they paid for', () => {
+	// A Lantern subscription whose current period started at 1_790_000_000 - 30 days and whose
+	// latest invoice is in_current, paid by ch_current (pi_current). in_old paid an earlier period.
+	const PERIOD_START = 1_787_400_000;
+	function seedPaidSubscription(over: Partial<Record<string, unknown>> = {}) {
+		stripeFake.subscriptions.set(
+			'sub_1',
+			subscription({
+				latest_invoice: 'in_current',
+				items: {
+					object: 'list',
+					data: [
+						{
+							id: 'si_1',
+							price: { id: PRICES.lantern.month },
+							current_period_start: PERIOD_START,
+							current_period_end: 1_790_000_000,
+						},
+					],
+				},
+				...over,
+			}),
+		);
+		const invoice = (id: string, created: number) => ({
+			id,
+			object: 'invoice',
+			created,
+			parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1' } },
+		});
+		stripeFake.invoices.set('in_current', invoice('in_current', PERIOD_START));
+		stripeFake.invoices.set('in_old', invoice('in_old', PERIOD_START - 30 * 86400));
+		stripeFake.invoicePayments.set('pi_current', ['in_current']);
+		stripeFake.invoicePayments.set('pi_old', ['in_old']);
+	}
+	function charge(id: string, over: Partial<Record<string, unknown>> = {}) {
+		const pi = id === 'ch_old' ? 'pi_old' : id === 'ch_oneoff' ? 'pi_oneoff' : 'pi_current';
+		const c = {
+			id,
+			object: 'charge',
+			amount: 700,
+			amount_refunded: 700,
+			refunded: true,
+			payment_intent: pi,
+			...over,
+		};
+		stripeFake.charges.set(id, c);
+		return c;
+	}
+	async function grantLantern() {
+		await call(signedEvent('customer.subscription.created', subscription() as never));
+		expect(row()).toMatchObject({ plan: 'lantern' });
+	}
+
+	it('subscribes the webhook endpoint to every event the handler acts on', () => {
+		const bootstrap = readFileSync(
+			new URL('../../scripts/stripe-bootstrap.mjs', import.meta.url),
+			'utf8',
+		);
+		const list = /const WEBHOOK_EVENTS = \[([\s\S]*?)\];/.exec(bootstrap)?.[1] ?? '';
+		const subscribed = [...list.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
+		expect(new Set(subscribed)).toEqual(new Set(HANDLED_EVENTS));
+		for (const ev of [
+			'charge.refunded',
+			'charge.dispute.created',
+			'charge.dispute.funds_withdrawn',
+		])
+			expect(HANDLED_EVENTS.has(ev)).toBe(true);
+	});
+
+	it('a full refund of the current invoice cancels the subscription and drops the plan', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		// The payload is only a trigger: it claims a partial refund, Stripe says full.
+		const payload = charge('ch_current');
+		const res = await call(
+			signedEvent(
+				'charge.refunded',
+				{ ...payload, refunded: false, amount_refunded: 1 },
+				{
+					id: 'evt_refund',
+				},
+			),
+		);
+		expect(res.status).toBe(200);
+		expect(res.body.outcome).toBe('written');
+		expect(stripeFake.cancelCalls).toEqual([
+			{
+				id: 'sub_1',
+				params: expect.objectContaining({ prorate: false, invoice_now: false }),
+				options: { idempotencyKey: 'lamplight-reversal-cancel-evt_refund' },
+			},
+		]);
+		expect(row()).toMatchObject({
+			plan: 'hearth',
+			stripeSubscriptionStatus: 'canceled',
+			stripeCustomerId: 'cus_1',
+			lastStripeEventId: 'evt_refund',
+		});
+		expect(store.items.has('stripe-event#evt_refund|processed')).toBe(true);
+	});
+
+	it('the subscription.deleted event that follows converges on the same row', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_current');
+		await call(signedEvent('charge.refunded', { id: 'ch_current', object: 'charge' }));
+		const res = await call(
+			signedEvent('customer.subscription.deleted', subscription({ status: 'canceled' }) as never),
+		);
+		expect(res.status).toBe(200);
+		expect(row()).toMatchObject({ plan: 'hearth', stripeSubscriptionStatus: 'canceled' });
+		expect(stripeFake.cancelCalls).toHaveLength(1);
+	});
+
+	it('a partial refund keeps the plan and cancels nothing', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		// The payload claims a full refund; Stripe (re-read) says only part was refunded.
+		const payload = charge('ch_current', { refunded: false, amount_refunded: 300 });
+		const res = await call(
+			signedEvent('charge.refunded', { ...payload, refunded: true, amount_refunded: 700 }),
+		);
+		expect(res.status).toBe(200);
+		expect(res.body.outcome).toBe('partial-refund');
+		expect(stripeFake.cancelCalls).toEqual([]);
+		expect(row()).toMatchObject({ plan: 'lantern', stripeSubscriptionStatus: 'active' });
+	});
+
+	it('refunding an earlier period keeps the period paid for since', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_old');
+		const res = await call(signedEvent('charge.refunded', { id: 'ch_old', object: 'charge' }));
+		expect(res.body.outcome).toBe('refund-of-earlier-period');
+		expect(stripeFake.cancelCalls).toEqual([]);
+		expect(row()).toMatchObject({ plan: 'lantern' });
+	});
+
+	it('a proration invoice created inside the current period counts as the current period', () => {
+		const sub = subscription({
+			latest_invoice: 'in_other',
+			items: {
+				object: 'list',
+				data: [{ id: 'si', price: { id: PRICES.lantern.month }, current_period_start: 100 }],
+			},
+		});
+		expect(reversals.isCurrentPeriodInvoice(sub, { id: 'in_prorate', created: 150 })).toBe(true);
+		expect(reversals.isCurrentPeriodInvoice(sub, { id: 'in_before', created: 99 })).toBe(false);
+		expect(reversals.isCurrentPeriodInvoice(sub, { id: 'in_other', created: 1 })).toBe(true);
+	});
+
+	it('acknowledges a refund of a charge that paid no subscription invoice', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_oneoff');
+		const res = await call(signedEvent('charge.refunded', { id: 'ch_oneoff', object: 'charge' }));
+		expect(res.status).toBe(200);
+		expect(res.body.outcome).toBe('not-a-subscription-charge');
+		expect(stripeFake.cancelCalls).toEqual([]);
+		expect(row()).toMatchObject({ plan: 'lantern' });
+	});
+
+	it('does not cancel a subscription that has already ended, but still records it', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		seedPaidSubscription({ status: 'canceled' });
+		charge('ch_current');
+		const res = await call(signedEvent('charge.refunded', { id: 'ch_current', object: 'charge' }));
+		expect(res.status).toBe(200);
+		expect(stripeFake.cancelCalls).toEqual([]);
+		expect(row()).toMatchObject({ plan: 'hearth', stripeSubscriptionStatus: 'canceled' });
+	});
+
+	it('a chargeback cancels the subscription; the funds_withdrawn that follows cancels nothing more', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_old', { refunded: false, amount_refunded: 0 });
+		stripeFake.disputes.set('dp_1', {
+			id: 'dp_1',
+			object: 'dispute',
+			charge: 'ch_old',
+			status: 'needs_response',
+		});
+		const created = await call(
+			signedEvent('charge.dispute.created', { id: 'dp_1', object: 'dispute' }, { id: 'evt_dp1' }),
+		);
+		expect(created.status).toBe(200);
+		expect(created.body.outcome).toBe('written');
+		expect(row()).toMatchObject({ plan: 'hearth', stripeSubscriptionStatus: 'canceled' });
+		const withdrawn = await call(
+			signedEvent('charge.dispute.funds_withdrawn', { id: 'dp_1', object: 'dispute' }),
+		);
+		expect(withdrawn.status).toBe(200);
+		expect(stripeFake.cancelCalls.map((c) => c.id)).toEqual(['sub_1']);
+		expect(row()).toMatchObject({ plan: 'hearth' });
+	});
+
+	it.each([
+		['warning_needs_response', 'dispute-inquiry'],
+		['won', 'dispute-resolved'],
+		['prevented', 'dispute-resolved'],
+	])('a dispute that is %s ends nothing', async (status, outcome) => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_current', { refunded: false, amount_refunded: 0 });
+		stripeFake.disputes.set('dp_1', { id: 'dp_1', charge: 'ch_current', status });
+		// The payload claims a chargeback; the re-read dispute is the truth.
+		const res = await call(
+			signedEvent('charge.dispute.created', { id: 'dp_1', object: 'dispute', status: 'lost' }),
+		);
+		expect(res.status).toBe(200);
+		expect(res.body.outcome).toBe(outcome);
+		expect(stripeFake.cancelCalls).toEqual([]);
+		expect(row()).toMatchObject({ plan: 'lantern' });
+	});
+
+	it('a redelivered refund is acknowledged as a duplicate without a second cancel', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		charge('ch_current');
+		const event = signedEvent('charge.refunded', { id: 'ch_current' }, { id: 'evt_twice' });
+		await call(event);
+		const again = await call(
+			signedEvent('charge.refunded', { id: 'ch_current' }, { id: 'evt_twice' }),
+		);
+		expect(again.body.duplicate).toBe(true);
+		expect(stripeFake.cancelCalls).toHaveLength(1);
+	});
+
+	it('answers 500 (Stripe retries) and records nothing when Stripe cannot be read', async () => {
+		seedPaidSubscription();
+		await grantLantern();
+		const res = await call(
+			signedEvent('charge.refunded', { id: 'ch_unknown' }, { id: 'evt_unreadable' }),
+		);
+		expect(res.status).toBe(500);
+		expect(store.items.has('stripe-event#evt_unreadable|processed')).toBe(false);
+		expect(row()).toMatchObject({ plan: 'lantern' });
+	});
+
+	it('never resurrects a deleted account when a refund lands after deletion', async () => {
+		seedPaidSubscription();
+		store.items.set('account#user-1|entitlement', {
+			pk: 'account#user-1',
+			sk: 'entitlement',
+			deletedAt: '2026-01-01',
+		});
+		charge('ch_current');
+		const res = await call(signedEvent('charge.refunded', { id: 'ch_current' }));
+		expect(res.status).toBe(200);
+		expect(res.body.outcome).toBe('account-deleted');
+		expect(row()).not.toHaveProperty('plan');
+	});
+
+	it('treats a charge as fully refunded only when nothing is left', () => {
+		expect(reversals.isFullyRefunded({ refunded: true, amount: 700, amount_refunded: 700 })).toBe(
+			true,
+		);
+		expect(reversals.isFullyRefunded({ refunded: false, amount: 700, amount_refunded: 699 })).toBe(
+			false,
+		);
+		expect(reversals.isFullyRefunded({ refunded: false, amount: 700, amount_refunded: 700 })).toBe(
+			true,
+		);
+		expect(reversals.isFullyRefunded({ refunded: false, amount: 0, amount_refunded: 0 })).toBe(
+			false,
+		);
 	});
 });

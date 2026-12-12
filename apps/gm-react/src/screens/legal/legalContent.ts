@@ -155,7 +155,7 @@ export const PRIVACY_POLICY: LegalDocument = {
 			heading: 'Billing through Stripe',
 			blocks: [
 				"Paid plans are sold on the web app and billed by Stripe. Checkout and billing management happen on Stripe-hosted pages. Card numbers, bank details and billing addresses are entered on Stripe's pages and go to Stripe only; our code and our servers never receive them. Stripe's handling of that data is governed by Stripe's own privacy policy.",
-				'What we receive from Stripe, through signed webhook events, is the minimum needed to turn a subscription into a plan: a Stripe customer identifier linked to your account, the subscription identifier and its status, which price it is on, and the dates of the current billing period. Stripe sends payment receipts and refund notices by email itself.',
+				'What we receive from Stripe, through signed webhook events, is the minimum needed to turn a subscription into a plan: a Stripe customer identifier linked to your account, the subscription identifier and its status, which price it is on, and the dates of the current billing period. When a payment is refunded or disputed, we also read whether it was refunded in full and the status of the dispute, so that we can end the plan it paid for; we do not store them. Stripe sends payment receipts and refund notices by email itself.',
 				'When you delete your account we delete the Stripe customer record first, which cancels any active subscription, and the deletion stops if that step cannot be confirmed — so a deleted account can never keep being charged.',
 			],
 		},
@@ -281,7 +281,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
 						"You can cancel at any time from Settings → Subscription → Manage billing, which opens the Stripe billing portal. Cancelling takes effect at the end of the current period: you keep the plan's features until then and are not charged again.",
 						"If we change a plan's price, the new price applies from your next renewal after we have told you, and you can cancel before then.",
 						'If a renewal payment fails, Stripe retries it for a while; if it still fails, the subscription is cancelled and your account returns to the free plan.',
-						`Refunds are handled case by case. If something went wrong, write to us at ${LEGAL_IDENTITY.contactEmail} with the email address on your account and we will look at it.`,
+						`Refunds are handled case by case. If something went wrong, write to us at ${LEGAL_IDENTITY.contactEmail} with the email address on your account and we will look at it. A full refund of the current billing period, or a chargeback, ends the subscription straight away and your account returns to the free plan; a partial refund does not.`,
 						'Subscribing is available in the web app only. The desktop and Android apps show your plan but do not sell anything; a plan bought on the web is active on every device you sign in to.',
 					],
 				},
