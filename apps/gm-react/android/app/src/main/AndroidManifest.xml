@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- RC-PLT-2.2 — Android 13+ gates every notification, including the live-session status,
          behind an explicit grant. Lamplight asks only from the opt-in control, never at startup. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- @capacitor/local-notifications merges three permissions for notifications scheduled at a
+         future time. Lamplight only posts now (platform/capabilities.ts sends isExactNotification:
+         false and never a schedule), so none is needed: no exact alarms (denied by default on
+         Android 14+, and the store shows it as "alarms & reminders"), no boot receiver (it would
+         re-post a stale live-session status after a restart), and no wake lock (no code takes
+         one). tests/unit/android-manifest-permissions.test.ts keeps this list exact. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 
     <application
         android:allowBackup="false"

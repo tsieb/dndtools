@@ -1,7 +1,8 @@
 # Android: Build, Sign, Install, Accept
 
-The tracked Capacitor project is `apps/gm-react/android` (`com.dndtools.gm`). Google Play and iOS
-are out of scope ([ADR-038](../adr/038-ios-platform-strategy.md)). Design and boundaries:
+The tracked Capacitor project is `apps/gm-react/android` (`com.dndtools.gm`). Google Play is the
+store target (RC-PLT-2.3; the owner's steps are in RC_ROADMAP §24); iOS is out of scope
+([ADR-038](../adr/038-ios-platform-strategy.md)). Design and boundaries:
 [`../architecture/PLATFORMS.md`](../architecture/PLATFORMS.md).
 
 ## 1. Toolchain
@@ -107,7 +108,11 @@ armed and precision authoring desktop-only. Manual and cloud session codes work;
 native windowing, and local Ollama are desktop-only; hosted HTTPS AI providers work. Shared
 `application/json` or `application/octet-stream` files open an import review (8 MiB cap). Two
 home-screen shortcuts (Session, Play) and two notification channels (`lamplight-live-session`,
-`lamplight-updates`) exist from first launch; posting needs the explicit Android 13+ opt-in. Without
+`lamplight-updates`) exist from first launch; posting needs the explicit Android 13+ opt-in.
+Notifications are posted now, never scheduled, so the manifest requests only `INTERNET` and
+`POST_NOTIFICATIONS` and removes the exact-alarm, boot and wake-lock permissions that
+`@capacitor/local-notifications` merges in; `tests/unit/android-manifest-permissions.test.ts` fails if
+a plugin update adds another. Without
 trusted cloud coordinates the account, backup, and relay controls fail closed and local play works
 offline.
 

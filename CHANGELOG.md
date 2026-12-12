@@ -12,6 +12,9 @@ v1 document-editor have been removed; that application's last state is preserved
   finished.
 - The Android app no longer names another place to buy a cloud plan. A plan on your account still
   works there.
+- On Android 14 and newer, a notification (a finished assistant run, or the live-session status)
+  no longer opens the Alarms & reminders settings screen first. The Android app also stops asking
+  for the alarm, start-at-boot and keep-awake permissions it never used.
 
 ## [0.4.7] - 2026-10-26
 

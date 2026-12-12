@@ -394,6 +394,15 @@ export type PlatformNotificationChannel = keyof typeof PLATFORM_NOTIFICATION_CHA
 /** One stable id, so going live twice replaces the status rather than stacking notifications. */
 export const LIVE_SESSION_NOTIFICATION_ID = 1;
 
+/**
+ * Every notification Lamplight posts is shown now, never at a future time, so none needs an exact
+ * alarm. The plugin defaults `isExactNotification` to true and, on Android 12+ without the
+ * exact-alarm grant (denied by default on Android 14+), opens the "Alarms & reminders" settings
+ * screen before posting. The manifest also removes SCHEDULE_EXACT_ALARM, so that screen could
+ * never grant it.
+ */
+const POST_NOW = { isExactNotification: false } as const;
+
 interface PlatformNotificationNativeAdapter {
 	checkPermissions(): Promise<{ display: string }>;
 	requestPermissions(): Promise<{ display: string }>;
@@ -405,6 +414,7 @@ interface PlatformNotificationNativeAdapter {
 			channelId?: string;
 			ongoing?: boolean;
 			autoCancel?: boolean;
+			isExactNotification?: boolean;
 		}>;
 	}): Promise<unknown>;
 	cancel(input: { notifications: Array<{ id: number }> }): Promise<unknown>;
@@ -492,6 +502,7 @@ export function createPlatformNotificationAdapter(
 							title,
 							body,
 							channelId: PLATFORM_NOTIFICATION_CHANNELS[channel],
+							...POST_NOW,
 						},
 					],
 				});
@@ -523,6 +534,7 @@ export function createPlatformNotificationAdapter(
 							channelId: PLATFORM_NOTIFICATION_CHANNELS.liveSession,
 							ongoing: true,
 							autoCancel: false,
+							...POST_NOW,
 						},
 					],
 				});
