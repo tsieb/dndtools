@@ -465,6 +465,9 @@ export function Knowledge() {
 			detail={viewer}
 			detailKey={open?.id ?? null}
 			detailLabel={open?.title ?? ''}
+			// FRICTIONLESS M5 — a note just created opens in its editor with the body focused; typing goes
+			// there at once. An existing note opens to read, and the pane takes focus as usual.
+			keepDetailFocus={!!open && open.id === createdId}
 		/>
 	);
 }
