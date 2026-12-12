@@ -43,6 +43,10 @@ beforeAll(() => preloadBuiltinBodies());
  *
  * RC-POL-1.4 re-recorded them once for the polish pass: the reworded copy, the continuity prompts as
  * a list, and Prep and recap's recent-changes count as a button over the list it counts.
+ *
+ * The phone baselines were re-recorded once more for the phone's sticky "Jump to" row (`JumpRow`):
+ * a navigation landmark of five buttons ahead of the panels, and nothing else. Desktop and rail are
+ * unchanged.
  */
 
 const runtime = createBaselineRuntime();
@@ -466,5 +470,75 @@ describe('Session as a screen (RC-CAN-7.8)', () => {
 			'[data-testid="session-screen"]',
 		)!;
 		expect(cells(grid).find((cell) => cell.part === REGIONS[13])).toMatchObject({ shown: true });
+	});
+});
+
+describe('the phone Jump to row', () => {
+	const jumpRow = () => host.querySelector('nav[aria-label="Jump to"]');
+
+	it('is drawn on a phone only, naming the panels used in play', async () => {
+		await seedDemoVault();
+		for (const tier of ['desktop', 'rail'] as const) {
+			viewport = tier;
+			await renderSession();
+			expect(jumpRow(), tier).toBeNull();
+			act(() => root.render(null));
+		}
+		viewport = 'phone';
+		await renderSession();
+		expect([...jumpRow()!.querySelectorAll('button')].map((b) => squash(b.textContent))).toEqual([
+			'Combat',
+			'Dice',
+			'Tables',
+			'Handouts',
+			'Party',
+		]);
+	});
+
+	it('scrolls the chosen panel into view and moves focus to it', async () => {
+		await seedDemoVault();
+		await goLive();
+		await startFight();
+		viewport = 'phone';
+		const scrolled: Element[] = [];
+		const original = Element.prototype.scrollIntoView;
+		Element.prototype.scrollIntoView = function (this: Element) {
+			scrolled.push(this);
+		};
+		try {
+			await renderSession();
+			const dice = [...jumpRow()!.querySelectorAll('button')].find(
+				(b) => squash(b.textContent) === 'Dice',
+			)!;
+			await act(async () => dice.click());
+			const focused = document.activeElement as HTMLElement;
+			expect(focused.getAttribute('aria-label')).toBe(REGIONS[2]);
+			expect(focused.getAttribute('tabindex')).toBe('-1');
+			expect(scrolled).toEqual([focused]);
+		} finally {
+			Element.prototype.scrollIntoView = original;
+		}
+	});
+
+	it('offers only panels that are on the screen', async () => {
+		const { jumpTargets } = await import('./JumpRow');
+		const tile = (id: string, type: string, view: string | null, index: number | null) => ({
+			widget: { id, type, configuration: view ? { view } : {} } as never,
+			placement: index === null ? null : ({ index } as never),
+		});
+		expect(
+			jumpTargets([
+				tile('a', 'session', 'console', 0),
+				tile('b', 'dice', null, 1),
+				tile('c', 'combat', null, 2),
+				// A blank part (nothing to show) has no placement and is not offered.
+				tile('d', 'session', 'handouts', null),
+				tile('e', 'session', 'tables', 3),
+			]).map((target) => [target.id, target.index]),
+		).toEqual([
+			['c', 2],
+			['b', 1],
+			['e', 3],
+		]);
 	});
 });

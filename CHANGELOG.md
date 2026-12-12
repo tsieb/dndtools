@@ -17,6 +17,9 @@ v1 document-editor have been removed; that application's last state is preserved
   place can't be opened yet instead of offering "Open in Maps", map tiles drop "Open in editor"
   and "Open map", the command palette no longer offers coming-soon sections, and the live
   session's stage panel no longer says to create a map in Maps.
+- On a phone, the Session screen has a "Jump to" row that stays at the top while you scroll. It
+  takes you straight to Combat, Dice, Tables, Handouts or Party instead of scrolling past every
+  panel. Tablets and desktops are unchanged.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.
