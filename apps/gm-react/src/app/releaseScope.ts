@@ -41,6 +41,26 @@ export function isComingSoon(area: string, env: ComingSoonEnv = import.meta.env)
 	return comingSoonEnabled(env) && (COMING_SOON_AREAS as readonly string[]).includes(area);
 }
 
+/** The route each coming-soon area renders at (App.tsx). */
+const AREA_ROUTES: Record<ComingSoonArea, string> = {
+	atlas: '/atlas',
+	community: '/community',
+	publicWiki: '/wiki',
+};
+
+/**
+ * True when following `path` (an in-app route, query and hash allowed) lands on a "Coming soon"
+ * page in this build. Links, launchers and guides in released areas use it to leave out a
+ * destination the release cannot open, instead of sending a new GM to a page that says "not yet".
+ */
+export function isRouteComingSoon(path: string, env: ComingSoonEnv = import.meta.env): boolean {
+	const pathname = path.split(/[?#]/)[0] ?? '';
+	return COMING_SOON_AREAS.some((area) => {
+		const root = AREA_ROUTES[area];
+		return (pathname === root || pathname.startsWith(`${root}/`)) && isComingSoon(area, env);
+	});
+}
+
 /** True when a nav section (by its `NavSection.id`) leads to a coming-soon area. */
 export function isSectionComingSoon(
 	sectionId: string,

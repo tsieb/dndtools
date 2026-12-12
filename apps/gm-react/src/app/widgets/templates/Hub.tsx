@@ -34,6 +34,7 @@ import {
 } from '../../../screens/settings/Experience';
 import { SETTINGS_FEATURE_GATES } from '../../../screens/settings/shared';
 import type { WidgetDataRow } from '../dataEnvironment';
+import { isRouteComingSoon } from '../../releaseScope';
 import { HubIntent, useHubText, type HubActionProps } from './HubIntent';
 import { cfg, cfgText, TemplateEmpty, TemplateNote, type WidgetTemplateProps } from './shared';
 
@@ -97,6 +98,15 @@ export function campaignPartyAvatars(state: CoreStateSlice): WidgetDataRow[] {
 		}));
 }
 
+/** An intent the viewer may follow, to a page this build opens: a release build does not offer a
+ * launcher into a coming-soon area (releaseScope.ts), such as "New map" without the map builder. */
+function offered(resolution: ReturnType<typeof resolveWidgetIntent>): boolean {
+	return (
+		resolution.decision === 'resolved' &&
+		!(resolution.destination && isRouteComingSoon(resolution.destination.path))
+	);
+}
+
 function LiveHub(props: HubProps & { kind: HubTemplateKind }) {
 	const runtime = useRuntime();
 	const tier = useSettingsTier();
@@ -111,14 +121,16 @@ function LiveHub(props: HubProps & { kind: HubTemplateKind }) {
 		// RC-UX-6.4 — an intent named like a gate the complexity map places on the Command Center
 		// (New widget) is offered from that gate's tier, as the hub's launcher was.
 		!(homeGate(intent) && !featureGateVisible(homeGate(intent)!, tier)) &&
-		resolveWidgetIntent({
-			widgetInstanceId: props.widget.id,
-			definition: props.definition!,
-			request: { intentId: intent.id, targetId },
-			approvedPermissions: [],
-			state: runtime.state,
-			actorId: runtime.activeActorId,
-		}).decision === 'resolved';
+		offered(
+			resolveWidgetIntent({
+				widgetInstanceId: props.widget.id,
+				definition: props.definition!,
+				request: { intentId: intent.id, targetId },
+				approvedPermissions: [],
+				state: runtime.state,
+				actorId: runtime.activeActorId,
+			}),
+		);
 	return (
 		<HubBody
 			{...props}

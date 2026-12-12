@@ -39,7 +39,7 @@ import {
 	type PaletteCommand as PaletteRow,
 } from './shortcuts/palettePresentation';
 import { paletteActions } from './shortcuts/paletteActions';
-import { isComingSoon } from './releaseScope';
+import { isComingSoon, isRouteComingSoon } from './releaseScope';
 import { billingShowsPlanOffers } from '../cloud/billing';
 import { KIND_ICON, KIND_LABEL, KIND_PLURAL_LABEL } from '../screens/graph/presentation';
 /** The remembered row ids, newest first. Device-scoped UI history, never vault state. */
@@ -340,7 +340,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 				keywords: c.kind,
 				run: goTo(`char:${c.id}`, `/characters/${c.id}`),
 			}));
+		// A release build has no map builder to open a map in (releaseScope.ts), so no map rows either.
 		const maps: PaletteRow[] = listMapsForActor(vaultState.maps, vaultState.permissions, actorId)
+			.filter(() => !isComingSoon('atlas'))
 			.slice(0, 12)
 			.map((m) => ({
 				id: `map:${m.id}`,
@@ -386,23 +388,28 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 				hit.type === 'note' || hit.type === 'object' || hit.type === 'poi'
 					? kindWordFor(hit.type, subtypeOf.get(hit.id))
 					: null;
-			searchHits = result.hits.slice(0, SEARCH_HIT_LIMIT).map((hit) => {
-				const p = HIT_PRESENTATION[hit.type];
-				const word = kindOf(hit);
-				return {
-					id: `search:${hit.type}:${hit.mapId ?? ''}:${hit.id}`,
-					kind: 'destination' as const,
-					label: hit.title,
-					icon: word ? KIND_ICON[word] : p.icon,
-					group: t(word ? KIND_PLURAL_LABEL[word] : p.group),
-					// Carry the matched query + snippet + tags so the DS live substring filter keeps
-					// body-only matches (whose titles don't contain the query) in the list.
-					keywords: withQuery(hit.tags.join(' '), hit.snippet?.text),
-					description: hit.snippet?.text,
-					meta: t(word ? KIND_LABEL[word] : p.kind),
-					run: goTo(`search:${hit.type}:${hit.id}`, routeForHit(hit)),
-				};
-			});
+			// A hit that only a coming-soon area opens (a map marker without the map builder) is not
+			// offered as a destination in a release build.
+			searchHits = result.hits
+				.filter((hit) => !isRouteComingSoon(routeForHit(hit)))
+				.slice(0, SEARCH_HIT_LIMIT)
+				.map((hit) => {
+					const p = HIT_PRESENTATION[hit.type];
+					const word = kindOf(hit);
+					return {
+						id: `search:${hit.type}:${hit.mapId ?? ''}:${hit.id}`,
+						kind: 'destination' as const,
+						label: hit.title,
+						icon: word ? KIND_ICON[word] : p.icon,
+						group: t(word ? KIND_PLURAL_LABEL[word] : p.group),
+						// Carry the matched query + snippet + tags so the DS live substring filter keeps
+						// body-only matches (whose titles don't contain the query) in the list.
+						keywords: withQuery(hit.tags.join(' '), hit.snippet?.text),
+						description: hit.snippet?.text,
+						meta: t(word ? KIND_LABEL[word] : p.kind),
+						run: goTo(`search:${hit.type}:${hit.id}`, routeForHit(hit)),
+					};
+				});
 			if (result.totalCount > 0)
 				refine = [
 					{

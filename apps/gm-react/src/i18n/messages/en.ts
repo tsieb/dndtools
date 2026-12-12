@@ -7206,6 +7206,8 @@ export const en = {
 	'firstSession.row.mapOrNote': 'Add a map or a note',
 	'firstSession.row.mapOrNote.why':
 		'Something to show the table and something to remember, ready before anyone sits down.',
+	'firstSession.row.note': 'Add a note',
+	'firstSession.row.note.why': 'Something to remember, written down before anyone sits down.',
 	'firstSession.row.screenFromTemplate': 'Build a screen from a template',
 	'firstSession.row.screenFromTemplate.why':
 		'A screen keeps the widgets one scene needs within reach, so nothing is hunted for mid-game.',

@@ -10,6 +10,9 @@ v1 document-editor have been removed; that application's last state is preserved
 
 - Maps, Community and public wikis show a Coming soon page in this release while they are being
   finished.
+- While Maps and Community are coming soon, the getting-started guide, the Create shortcuts, the
+  import list and search no longer send you there, and the phone's More menu marks Maps as coming
+  soon.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.

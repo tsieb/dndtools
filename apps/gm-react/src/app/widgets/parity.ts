@@ -139,6 +139,8 @@ export const SHARED_MODULE_USES: Readonly<
 	'../../screen-kit': {},
 	// UI-only event: opens the shell import hub; no vault reads or commands.
 	'../../importHub/registry': {},
+	// Build-time flags only: which areas a release build shows as coming soon. No vault reads.
+	'../../releaseScope': {},
 	'../../combat/HpKeypadSheet': {},
 	'../../map/canvas/MapCanvas': {},
 	'../../map/mapVocab': {},

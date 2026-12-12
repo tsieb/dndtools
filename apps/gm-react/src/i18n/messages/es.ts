@@ -7293,6 +7293,8 @@ export const es: Partial<Record<MessageKey, string>> = {
 	'firstSession.row.mapOrNote': 'Añade un mapa o una nota',
 	'firstSession.row.mapOrNote.why':
 		'Algo que enseñar a la mesa y algo que recordar, listo antes de que nadie se siente.',
+	'firstSession.row.note': 'Añade una nota',
+	'firstSession.row.note.why': 'Algo que recordar, apuntado antes de que nadie se siente.',
 	'firstSession.row.screenFromTemplate': 'Crea una pantalla desde una plantilla',
 	'firstSession.row.screenFromTemplate.why':
 		'Una pantalla deja a mano los widgets que necesita una escena, para no buscar nada a mitad de partida.',

@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n';
 import { useRuntime } from '../../runtime/RuntimeContext';
 import { useSettingsTier } from '../../screens/settings/Experience';
 import { activeSectionId, routeOwner, SETTINGS_SECTION, type NavSection } from '../nav';
+import { isSectionComingSoon } from '../releaseScope';
 import { localEntriesFor, MORE_SECTIONS, sectionPath } from './sections';
 import { PinnedScreenRows, SideRow } from './rows';
 import { listLocalVaults } from '../../platform/storage/coreStore';
@@ -46,6 +47,13 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
 			sub={s.subKey ? t(s.subKey) : undefined}
 			active={isActive}
 			current={current}
+			// A release build marks a coming-soon section (releaseScope.ts) here as the sidebar does,
+			// so the phone does not offer Maps as if it opened the map builder.
+			badge={
+				isSectionComingSoon(s.id) ? (
+					<Badge status="neutral">{t('comingSoon.badge')}</Badge>
+				) : undefined
+			}
 			onClick={() => {
 				onClose();
 				navigate(sectionPath(s.id, runtime.state, runtime.defaultActorId));

@@ -5,6 +5,7 @@ import { Button, Dialog } from '../../ds';
 import { useI18n, type MessageKey } from '../../i18n';
 import { useRuntime } from '../../runtime/RuntimeContext';
 import { isFsSourceSupported } from '../../platform/fsSource';
+import { isRouteComingSoon } from '../releaseScope';
 import { IMPORTERS, IMPORT_HUB_EVENT, type ImporterId } from './registry';
 
 export const IMPORT_HUB_ROWS = {
@@ -52,29 +53,33 @@ export function ImportHub({ defaultOpen = false }: { defaultOpen?: boolean }) {
 					gap: 'var(--space-4)',
 				}}
 			>
-				{(Object.keys(IMPORTERS) as ImporterId[]).map((id) => {
-					const key = IMPORT_HUB_ROWS[id];
-					const unsupported = id === 'markdown-folder' && !isFsSourceSupported();
-					return (
-						<li key={id} data-importer={id}>
-							<Button
-								variant="secondary"
-								icon="import"
-								disabled={!canImport || unsupported}
-								onClick={() => {
-									setOpen(false);
-									navigate(IMPORTERS[id], { state: { importer: id } });
-								}}
-							>
-								{t(key)}
-							</Button>
-							<p style={{ margin: 'var(--space-1) 0', color: 'var(--color-text-secondary)' }}>
-								{t(`${key}.description`)}
-							</p>
-							{unsupported && <p>{t('importHub.folderUnsupported')}</p>}
-						</li>
-					);
-				})}
+				{(Object.keys(IMPORTERS) as ImporterId[])
+					// A release build lists no importer that opens a coming-soon area (maps, modules and
+					// scene packages while the map builder and Community are gated; releaseScope.ts).
+					.filter((id) => !isRouteComingSoon(IMPORTERS[id]))
+					.map((id) => {
+						const key = IMPORT_HUB_ROWS[id];
+						const unsupported = id === 'markdown-folder' && !isFsSourceSupported();
+						return (
+							<li key={id} data-importer={id}>
+								<Button
+									variant="secondary"
+									icon="import"
+									disabled={!canImport || unsupported}
+									onClick={() => {
+										setOpen(false);
+										navigate(IMPORTERS[id], { state: { importer: id } });
+									}}
+								>
+									{t(key)}
+								</Button>
+								<p style={{ margin: 'var(--space-1) 0', color: 'var(--color-text-secondary)' }}>
+									{t(`${key}.description`)}
+								</p>
+								{unsupported && <p>{t('importHub.folderUnsupported')}</p>}
+							</li>
+						);
+					})}
 			</ul>
 		</Dialog>
 	);
