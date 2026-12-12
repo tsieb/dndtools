@@ -112,3 +112,78 @@ describe('Tabs ↔ tabpanel wiring', () => {
 		expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1]);
 	});
 });
+
+// UX third pass (ux-review item 8) — at 390px Story's and Characters' tab rows wrapped into two
+// rows under one underline. A row that does not fit now scrolls sideways, and keeps every tab
+// reachable: arrow keys still move through all of them, and the tab that takes focus (or is
+// selected) is scrolled whole into view, clear of the fade that marks a hidden end.
+describe('Tabs that do not fit scroll instead of wrapping', () => {
+	function stubBox(el: HTMLElement, left: number, width: number) {
+		el.getBoundingClientRect = () =>
+			({
+				left,
+				right: left + width,
+				width,
+				top: 0,
+				bottom: 40,
+				height: 40,
+				x: left,
+				y: 0,
+			}) as DOMRect;
+	}
+
+	it('lays the row out on one line that scrolls, each tab at its own width', () => {
+		render(<Tabs tabs={TABS} value="playback" onChange={() => {}} idBase="audio" />);
+		const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
+		expect(list.style.flexWrap).toBe('nowrap');
+		expect(list.style.overflowX).toBe('auto');
+		for (const tab of tabs()) {
+			expect(tab.style.flex).toBe('0 0 auto');
+			expect(tab.style.whiteSpace).toBe('nowrap');
+			// The focus ring is drawn inside the tab, where the scrolling row cannot clip it.
+			expect(tab.style.outlineOffset).toContain('-1');
+		}
+	});
+
+	it('scrolls a focused tab that sits past the end of the row into view, and back', () => {
+		const many = ['One', 'Two', 'Three', 'Four', 'Five'].map((label) => ({
+			id: label.toLowerCase(),
+			label,
+		}));
+		render(<Tabs tabs={many} value="one" onChange={() => {}} idBase="story" />);
+		const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
+		Object.defineProperty(list, 'scrollWidth', { configurable: true, value: 500 });
+		Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 });
+		// A browser clamps a left-to-right row's scroll to 0…(scrollWidth - clientWidth); jsdom does not.
+		let scrolled = 0;
+		Object.defineProperty(list, 'scrollLeft', {
+			configurable: true,
+			get: () => scrolled,
+			set: (next: number) => {
+				scrolled = Math.min(200, Math.max(0, next));
+			},
+		});
+		stubBox(list, 0, 300);
+		const [first, , , , last] = tabs();
+
+		// The last tab ends at 480px of a 300px row: focusing it scrolls the row to its end.
+		stubBox(last!, 380, 100);
+		act(() => last!.focus());
+		expect(list.scrollLeft).toBe(200);
+
+		// Back to the first, now 200px off the start: it scrolls all the way back.
+		stubBox(first!, -200, 80);
+		act(() => first!.focus());
+		expect(list.scrollLeft).toBe(0);
+	});
+
+	it('leaves a row that fits alone', () => {
+		render(<Tabs tabs={TABS} value="presets" onChange={() => {}} idBase="audio" />);
+		const list = container.querySelector<HTMLElement>('[role="tablist"]')!;
+		const presets = tabs()[1]!;
+		stubBox(presets, 400, 100);
+		act(() => presets.focus());
+		expect(list.scrollLeft).toBe(0);
+		expect(list.style.maskImage).toBe('');
+	});
+});
