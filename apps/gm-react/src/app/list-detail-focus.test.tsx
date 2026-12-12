@@ -72,6 +72,28 @@ describe('ListDetail focus when a detail opens beside the list', () => {
 		expect(document.activeElement).toBe(pane());
 	});
 
+	it('still moves focus to the pane when a control already focused inside it switches the detail', () => {
+		// A control in the pane that survives the switch (a Next button, a backlink the new detail
+		// also shows) was focused BEFORE the switch: the detail did not put focus there, so the pane
+		// takes it, scrolled to the top, instead of leaving the reader halfway down the new detail.
+		const detail = (
+			<>
+				<button type="button">Next note</button>
+				<p>Body</p>
+			</>
+		);
+		show(null, null);
+		composer().focus();
+		show(detail, 'note-1');
+		const next = host.querySelector<HTMLButtonElement>('section button')!;
+		next.focus();
+		show(detail, 'note-2');
+		expect(document.activeElement).toBe(pane());
+		// And the opener is still the list's composer, not the in-pane button.
+		show(null, null);
+		expect(document.activeElement).toBe(composer());
+	});
+
 	it('still returns focus to the opener when the detail closes', () => {
 		show(null, null);
 		composer().focus();
