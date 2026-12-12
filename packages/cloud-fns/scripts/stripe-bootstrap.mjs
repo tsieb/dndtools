@@ -48,11 +48,16 @@ if (LIVE !== (STAGE === 'prod') && !args['allow-mode-mismatch'])
 
 // --- the catalogue (keep in step with PLAN_CARDS in apps/gm-react/src/cloud/entitlements.ts) ---
 // Products, prices and tax code live in ./stripe-catalogue.mjs (a test holds them to the cards).
+// Keep in step with HANDLED_EVENTS in src/billing/webhook.ts (a test compares the two). The last
+// three end the paid plan when money comes back: a full refund of the current period, or a dispute.
 const WEBHOOK_EVENTS = [
 	'checkout.session.completed',
 	'customer.subscription.created',
 	'customer.subscription.updated',
 	'customer.subscription.deleted',
+	'charge.refunded',
+	'charge.dispute.created',
+	'charge.dispute.funds_withdrawn',
 ];
 
 const stripe = new Stripe(SECRET_KEY, { maxNetworkRetries: 2, timeout: 20_000 });
@@ -221,6 +226,17 @@ const eventsMatch = (e) =>
 	e && WEBHOOK_EVENTS.every((ev) => e.enabled_events.includes(ev)) && e.status === 'enabled';
 if (endpoint && webhookSecret && eventsMatch(endpoint)) {
 	log(`webhook endpoint: ${endpoint.id} (exists; secret already in SSM)`);
+} else if (endpoint && webhookSecret && endpoint.status === 'enabled') {
+	// Only the event list drifted (for example, a newly handled event). Update it in place, which
+	// keeps the signing secret already in SSM: no rotation and no window of rejected deliveries.
+	const missing = WEBHOOK_EVENTS.filter((ev) => !endpoint.enabled_events.includes(ev));
+	plan(`add ${missing.join(', ')} to webhook endpoint ${endpoint.id} (signing secret unchanged)`);
+	if (!DRY_RUN) {
+		endpoint = await stripe.webhookEndpoints.update(endpoint.id, {
+			enabled_events: [...new Set([...endpoint.enabled_events, ...WEBHOOK_EVENTS])],
+		});
+		log(`webhook endpoint: ${endpoint.id} (event list updated)`);
+	}
 } else {
 	if (endpoint) {
 		plan(

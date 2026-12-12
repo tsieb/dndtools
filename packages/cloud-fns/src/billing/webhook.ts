@@ -15,9 +15,13 @@
 //   • A subscription we cannot link to an account is a 500 on purpose: Stripe retries for up to
 //     three days and the stage's Lambda-errors alarm tells the operator that money is moving
 //     without an entitlement. Acknowledging it would hide exactly the failure that matters.
+//   • Money coming back (a full refund of the current period, or a chargeback) cancels the
+//     subscription it paid for, and the cancelled subscription is applied like any other
+//     (billing/reversals.ts). Partial refunds and dispute inquiries keep the plan.
 import type { APIGatewayProxyHandlerV2 } from 'aws-lambda';
 import type Stripe from 'stripe';
 import { getBillingRuntime, type BillingRuntime } from './runtime.ts';
+import { REVERSAL_EVENTS, resolveReversal } from './reversals.ts';
 import {
 	applyEntitlement,
 	deriveEntitlement,
@@ -30,11 +34,13 @@ const APP_TABLE = process.env.APP_TABLE!;
 /** Stripe events are a few KB; anything much larger is not from Stripe. */
 const MAX_BODY_BYTES = 256 * 1024;
 
-const HANDLED_EVENTS: ReadonlySet<string> = new Set([
+/** Every event this endpoint acts on. `scripts/stripe-bootstrap.mjs` subscribes exactly these. */
+export const HANDLED_EVENTS: ReadonlySet<string> = new Set([
 	'checkout.session.completed',
 	'customer.subscription.created',
 	'customer.subscription.updated',
 	'customer.subscription.deleted',
+	...REVERSAL_EVENTS,
 ]);
 
 function json(statusCode: number, body: unknown) {
@@ -99,9 +105,26 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
 type Outcome =
 	| Awaited<ReturnType<typeof applyEntitlement>>
 	| 'no-subscription'
-	| 'subscription-gone';
+	| 'subscription-gone'
+	| Exclude<Awaited<ReturnType<typeof resolveReversal>>, { kind: 'apply' }>['outcome'];
 
 async function processEvent(runtime: BillingRuntime, stripeEvent: Stripe.Event): Promise<Outcome> {
+	if (REVERSAL_EVENTS.includes(stripeEvent.type)) {
+		const reversal = await resolveReversal(runtime.stripe, stripeEvent);
+		if (reversal.kind === 'skip') return reversal.outcome;
+		if (reversal.cancelled)
+			console.log('stripe subscription cancelled after a reversal', {
+				id: stripeEvent.id,
+				type: stripeEvent.type,
+				subscriptionId: reversal.subscription.id,
+			});
+		const sub = await resolveAccountForSubscription(APP_TABLE, reversal.subscription);
+		if (!sub)
+			throw new Error(`subscription ${reversal.subscription.id} is not linked to any account`);
+		const derived = deriveEntitlement(reversal.subscription, runtime);
+		return applyEntitlement(APP_TABLE, sub, derived, reversal.fetchedAt, stripeEvent.id);
+	}
+
 	let subscriptionId: string;
 	let accountHint = '';
 	if (stripeEvent.type === 'checkout.session.completed') {

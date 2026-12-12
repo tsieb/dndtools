@@ -69,10 +69,16 @@ STRIPE_SECRET_KEY=sk_live_… pnpm billing:bootstrap -- --stage prod \
 ```
 
 The script creates only what is missing (two products, four prices by `lookup_key`, a portal
-configuration, a webhook endpoint for `<app-api-url>/billing/webhook`) and writes three SSM
+configuration, a webhook endpoint for `<app-api-url>/billing/webhook` subscribed to the seven
+events the webhook handles: `checkout.session.completed`, `customer.subscription.created`,
+`.updated`, `.deleted`, `charge.refunded`, `charge.dispute.created` and
+`charge.dispute.funds_withdrawn`) and writes three SSM
 parameters under `/dndtools/<stage>/billing/`: `stripe-secret-key` (SecureString),
 `stripe-webhook-secret` (SecureString), and `config` (`{version, livemode, prices, portalConfigurationId}`).
-The Lambdas re-read them within five minutes; no redeploy. A key whose mode disagrees with the stage
+The Lambdas re-read them within five minutes; no redeploy. An existing endpoint whose event list
+is missing events is updated in place, keeping its signing secret, so re-running the bootstrap after
+a release that handles a new event (as this one does for refunds and disputes) is all a stage needs.
+A key whose mode disagrees with the stage
 is refused by the script and by the runtime loader. Prices are immutable in Stripe; edit the
 catalogue in the script and run with `--rotate-prices`.
 
@@ -81,19 +87,24 @@ catalogue in the script and run with `--rotate-prices`.
 `pnpm billing:verify` (dev, test mode, ~2 minutes) mints a throwaway Cognito user and proves:
 billing configured → Checkout URL on `checkout.stripe.com` → portal URL on `billing.stripe.com` →
 forged webhooks rejected → a real test subscription lands as Lantern via the webhook → cancelling
-lands as Hearth → `DELETE /account` deletes the Stripe customer. Then click through once in the dev
+lands as Hearth → `DELETE /account` deletes the Stripe customer. The refund and dispute paths are
+covered by the contract tests in `packages/cloud-fns/src/billing/billing.test.ts`; to see one live in
+test mode, subscribe in the dev web app and fully refund that charge in the Dashboard: the plan
+drops to Hearth and the subscription shows as canceled. Then click through once in the dev
 web app with card `4242 4242 4242 4242`: the return to `/#/upgrade?checkout=success` confirms
 within seconds and Settings › Subscription shows the renewal date and Manage billing.
 
-Prod smoke test, once: subscribe yourself with a real card, confirm, cancel from the portal or
-refund from the Dashboard (Stripe keeps its fee on refunds).
+Prod smoke test, once: subscribe yourself with a real card, confirm, then fully refund the charge
+from the Dashboard. The plan should drop to Hearth within seconds and the subscription should show
+as canceled (Stripe keeps its fee on refunds).
 
 ## 4. Go live
 
 1. Promote a tag that includes this work through `promote-production.yml`; the routes are inert
    without parameters, so order relative to the bootstrap does not matter.
 2. Run the prod bootstrap with the live key and the legal URLs.
-3. In the Dashboard (live) → Developers → Webhooks, confirm the endpoint is enabled and returns 200.
+3. In the Dashboard (live) → Developers → Webhooks, confirm the endpoint is enabled, lists the
+   seven events in § 2, and returns 200.
 4. Run the prod smoke test.
 
 ## 5. Operating it
@@ -104,7 +115,22 @@ refund from the Dashboard (Stripe keeps its fee on refunds).
   granting subscription on a price missing from `config` (re-run the bootstrap).
 - A 400 on the Dashboard's webhook deliveries means the SSM webhook secret no longer matches;
   re-run the bootstrap, which recreates the endpoint and writes the new secret.
-- Refunds, disputes, invoices, and tax live in the Dashboard; entitlements follow the subscription.
+- Refunds, disputes, invoices, and tax live in the Dashboard; entitlements follow the subscription,
+  and money coming back ends the subscription it paid for (`billing/reversals.ts`):
+  - A **full refund of the current period's invoice** (the latest invoice, or a proration invoice
+    from inside the current period) cancels the subscription immediately, with no proration credit
+    and no final invoice, and the plan drops to Hearth within seconds.
+  - A **partial refund** keeps the plan (treat it as a goodwill credit). So does refunding an
+    **earlier period's** invoice: the period paid for since stays paid. To end the plan in either
+    case, cancel the subscription in the Dashboard as well.
+  - A **dispute** (chargeback) on any of the subscription's charges cancels it when the dispute
+    opens. An inquiry (`warning_…` status, no money moved) ends nothing, and a dispute you later
+    win does not bring the plan back; the customer subscribes again if they want it.
+  - The webhook re-reads the charge, dispute, invoice and subscription from Stripe and skips the
+    cancel when the subscription has already ended, so a refund issued with "cancel subscription"
+    ticked, a redelivery, or the dispute's `funds_withdrawn` follow-up cancel nothing twice.
+  - A restricted runtime key (if you move to one) needs read on charges, disputes and invoices and
+    write on subscriptions for this to work.
 - Rotate the API key by rolling it in the Dashboard and re-running the bootstrap.
 - Turn billing off by deleting the three SSM parameters; every route fails closed within five
   minutes. Existing paid rows stay until you cancel their subscriptions (re-enable the webhook first
