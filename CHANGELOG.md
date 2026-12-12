@@ -20,6 +20,9 @@ v1 document-editor have been removed; that application's last state is preserved
 - On a phone, the Session screen has a "Jump to" row that stays at the top while you scroll. It
   takes you straight to Combat, Dice, Tables, Handouts or Party instead of scrolling past every
   panel. Tablets and desktops are unchanged.
+- The first setup screen now explains storage plainly: your campaign is saved on this device, a new
+  campaign uses Cloud-Enhanced by default, what Cloud-Enhanced agrees to, and that in this edition
+  our server can't read your campaign because cloud backup is end-to-end encrypted on your device.
 - The Android app no longer shows cloud plans or prices, or names another place to buy one.
   Settings → Subscription shows your plan and its status, and a plan on your account still works
   there.

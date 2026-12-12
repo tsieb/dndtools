@@ -61,10 +61,11 @@ export const en = {
 	'onboarding.v3.name': 'Campaign name',
 	'onboarding.v3.nameExample': 'The Lantern Coast',
 	'onboarding.v3.system': 'Game system',
-	'onboarding.v3.defaultStorage': 'Use Cloud-Enhanced storage by default.',
+	'onboarding.v3.defaultStorage':
+		'Your campaign is saved on this device. By default it uses Cloud-Enhanced.',
 	'onboarding.v3.manage': 'Manage storage in',
 	'onboarding.v3.cloudDisclosure':
-		'Cloud-Enhanced lets our server read your campaign content, including secrets, to provide cloud features. Those features are not in this edition, so your vault stays end-to-end encrypted.',
+		'Cloud-Enhanced means you agree that our server may read your campaign, including secrets, to run cloud features. Those features are not in this edition, so our server can’t read your campaign: cloud backup, if you use it, is end-to-end encrypted on your device first.',
 	'onboarding.v3.chooseStorage': 'Choose storage',
 	'onboarding.v3.private': 'Private (E2EE)',
 	'onboarding.v3.cloud': 'Cloud-Enhanced',
