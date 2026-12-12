@@ -100,6 +100,87 @@ describe('parseAiOutputReport', () => {
 		expect(parsed.report.note).not.toContain(jwt);
 		expect(parsed.report.note).toContain('[redacted]');
 	});
+
+	// A JWT whose header and first dot fall inside the limit and whose second dot falls outside it.
+	const HEADER = 'eyJhbGciOiJIUzI1NiJ9';
+	const PAYLOAD = 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0';
+	const JWT = `${HEADER}.${PAYLOAD}.c2lnbmF0dXJl`;
+	const straddling = () => {
+		// The cut keeps `limit - 1` characters: the header, its dot and 10 characters of the payload.
+		const lead = 'a'.repeat(AI_OUTPUT_REPORT_TEXT_LIMIT - 1 - HEADER.length - 1 - 10 - 1);
+		return `${lead} ${JWT} and more words after it.`;
+	};
+
+	it('replaces a JWT before cutting, so a token across the cut leaves no fragment', () => {
+		const parsed = parseAiOutputReport({ ...valid, text: straddling() });
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.report.text).not.toContain(HEADER);
+		expect(parsed.report.text).not.toContain(PAYLOAD.slice(0, 10));
+		expect(parsed.report.text).toContain('[redacted]');
+		expect(parsed.report.text.length).toBeLessThanOrEqual(AI_OUTPUT_REPORT_TEXT_LIMIT);
+	});
+
+	it('replaces a JWT fragment that arrives already cut', () => {
+		const parsed = parseAiOutputReport({
+			...valid,
+			text: `It ended with ${HEADER}.${PAYLOAD.slice(0, 10)}…`,
+		});
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.report.text).toBe('It ended with [redacted]…');
+	});
+
+	it('keeps a note at the limit within the limit after replacing a short token in it', () => {
+		const note = `${'n'.repeat(AI_OUTPUT_REPORT_NOTE_LIMIT - 'Bearer ab'.length - 1)} Bearer ab`;
+		expect(note).toHaveLength(AI_OUTPUT_REPORT_NOTE_LIMIT);
+		const parsed = parseAiOutputReport({ ...valid, note });
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.report.note).not.toContain('Bearer ab');
+		expect(parsed.report.note.length).toBeLessThanOrEqual(AI_OUTPUT_REPORT_NOTE_LIMIT);
+		// What the client parsed and sends, the server parses again: it must still be accepted.
+		expect(parseAiOutputReport(parsed.report)).toEqual(parsed);
+	});
+
+	it('parses its own output again to the same report', () => {
+		const cases = [
+			valid,
+			{ ...valid, text: 'z'.repeat(AI_OUTPUT_REPORT_TEXT_LIMIT + 200) },
+			{ ...valid, text: straddling() },
+			{ ...valid, text: `  Bearer abc then ${JWT}  `, note: ` ${JWT} ` },
+			{ ...valid, text: `${'b'.repeat(AI_OUTPUT_REPORT_TEXT_LIMIT - 9)} Bearer x` },
+			{
+				...valid,
+				note: `${'n'.repeat(AI_OUTPUT_REPORT_NOTE_LIMIT - 'Bearer ab'.length - 1)} Bearer ab`,
+			},
+		];
+		for (const input of cases) {
+			const once = parseAiOutputReport(input);
+			expect(once.ok).toBe(true);
+			if (!once.ok) continue;
+			expect(parseAiOutputReport(once.report)).toEqual(once);
+		}
+	});
+
+	it('keeps a report marked as cut when it was cut before it arrived', () => {
+		const once = parseAiOutputReport({
+			...valid,
+			text: 'q'.repeat(AI_OUTPUT_REPORT_TEXT_LIMIT + 1),
+		});
+		expect(once).toMatchObject({ ok: true, report: { truncated: true } });
+		if (!once.ok) return;
+		const { truncated: _cut, ...withoutFlag } = once.report;
+		expect(parseAiOutputReport(withoutFlag)).toMatchObject({
+			ok: true,
+			report: { truncated: false },
+		});
+		expect(parseAiOutputReport({ ...valid, truncated: true })).toMatchObject({
+			ok: true,
+			report: { truncated: true },
+		});
+		expect(parseAiOutputReport({ ...valid, truncated: 'yes' }).ok).toBe(false);
+	});
 });
 
 describe('clipAiOutputReportText', () => {

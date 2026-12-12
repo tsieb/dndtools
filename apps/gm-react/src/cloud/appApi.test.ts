@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { parseAiOutputReport } from '@dndtools/core';
 
 // appApi.ts is the typed client for the app-api backend. We mock fetch + the auth token
 // and drive config from real (stubbed) env, exercising OUR logic: the fail-closed
@@ -488,6 +489,22 @@ describe('AI response reports (Google Play AI-content policy)', () => {
 		);
 		await api.submitAiOutputReport({ ...REQUEST, text: 'z'.repeat(5000) });
 		expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).toHaveLength(1500);
+	});
+
+	it('sends a body the server parses to exactly what was sent, still marked cut', async () => {
+		configured();
+		const api = await loadApi();
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse(200, { ok: true, reportId: 'r', receivedAt: 'x' }),
+		);
+		await api.submitAiOutputReport({
+			...REQUEST,
+			note: `${'n'.repeat(490)} Bearer ab`,
+			text: 'z'.repeat(5000),
+		});
+		const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+		expect(body.truncated).toBe(true);
+		expect(parseAiOutputReport(body)).toEqual({ ok: true, report: body });
 	});
 
 	it('sends nothing the server would refuse, and nothing when signed out or unconfigured', async () => {

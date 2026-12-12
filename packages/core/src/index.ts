@@ -6247,5 +6247,7 @@ export {
 	AI_OUTPUT_REPORT_TEXT_LIMIT,
 	clipAiOutputReportText,
 	isAiOutputReportName,
+	normalizeAiOutputReportText,
 	parseAiOutputReport,
+	redactAiOutputReportText,
 } from './diagnostics/ai-output-report';

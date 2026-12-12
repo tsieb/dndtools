@@ -2045,6 +2045,14 @@ describe('AI response reports (POST /ai-reports)', () => {
 		expect(row?.truncated).toBe('true');
 	});
 
+	it('keeps a response the app already cut marked as cut, and stores it unchanged', async () => {
+		const cut = `${'y'.repeat(1499)}…`;
+		expect((await report({ ...REPORT, text: cut, truncated: true })).status).toBe(200);
+		const [row] = reportRows();
+		expect(row?.text).toBe(cut);
+		expect(row?.truncated).toBe('true');
+	});
+
 	it('allows 20 reports a day per account, then answers 429 until the next day', async () => {
 		for (let minute = 0; minute < 2; minute++) {
 			vi.setSystemTime(new Date(Date.parse('2026-12-12T12:00:10Z') + minute * 60_000));

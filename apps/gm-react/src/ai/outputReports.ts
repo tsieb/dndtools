@@ -16,6 +16,7 @@
 import {
 	AI_OUTPUT_REPORT_TEXT_LIMIT,
 	isAiOutputReportName,
+	normalizeAiOutputReportText,
 	type AiOutputReportPlatform,
 	type AiOutputReportReason,
 } from '@dndtools/core';
@@ -115,7 +116,9 @@ function reportName(value: string | undefined): string {
 /**
  * The body of an in-app report: exactly the fields the app-api accepts (see the core's
  * `parseAiOutputReport`), and nothing that identifies the DM or the device. The provider and model
- * are names only, never a key.
+ * are names only, never a key. Token-shaped strings in the response are replaced BEFORE it is cut
+ * (a cut first could split a token into a fragment no pattern recognises), and a cut response says
+ * so (`truncated`), so the server still knows it was cut after the client did the cutting.
  */
 export function buildAiOutputReportRequest(input: {
 	reason: AiOutputReportReason;
@@ -125,11 +128,13 @@ export function buildAiOutputReportRequest(input: {
 	model?: string;
 	runtimeKind?: RuntimeKind;
 }) {
+	const response = normalizeAiOutputReportText(input.text);
 	return {
 		feature: 'assistant',
 		reason: input.reason,
 		note: input.note.trim(),
-		text: clipReportText(input.text),
+		text: response.text,
+		...(response.truncated ? { truncated: true } : {}),
 		provider: reportName(input.provider),
 		model: reportName(input.model),
 		appVersion: pkg.version,
