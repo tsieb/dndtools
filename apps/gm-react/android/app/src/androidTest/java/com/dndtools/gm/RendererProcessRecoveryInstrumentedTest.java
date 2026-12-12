@@ -123,7 +123,13 @@ public class RendererProcessRecoveryInstrumentedTest {
         }
     }
 
-    private WebView waitForLiveWebView(MainActivity activity) {
+    /**
+     * Wait for the activity's Capacitor WebView to be attached, loaded and backed by a renderer
+     * that has answered a script. A renderer handle exists as soon as the process is requested,
+     * but WebViewRenderProcess.terminate() returns false while that process is still launching,
+     * so the round trip is what makes the termination request below deterministic.
+     */
+    private WebView waitForLiveWebView(MainActivity activity) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + WEBVIEW_TIMEOUT_MILLIS;
         while (SystemClock.uptimeMillis() < deadline) {
             AtomicReference<WebView> webViewReference = new AtomicReference<>();
@@ -141,13 +147,33 @@ public class RendererProcessRecoveryInstrumentedTest {
                     webViewReference.set(webView);
                 }
             });
-            if (webViewReference.get() != null) {
-                return webViewReference.get();
+            WebView candidate = webViewReference.get();
+            if (candidate != null && javascriptRoundTrips(candidate, deadline)) {
+                return candidate;
             }
             SystemClock.sleep(100);
         }
         fail("A live Capacitor WebView did not become available");
         return null;
+    }
+
+    /** Evaluate `1 + 1` in the page; wait up to 5 s, never past the deadline, for "2". */
+    private boolean javascriptRoundTrips(WebView webView, long deadline)
+        throws InterruptedException {
+        CountDownLatch answered = new CountDownLatch(1);
+        AtomicReference<String> result = new AtomicReference<>();
+        instrumentation.runOnMainSync(() ->
+            webView.evaluateJavascript("1 + 1", value -> {
+                result.set(value);
+                answered.countDown();
+            })
+        );
+        long remaining = Math.min(deadline - SystemClock.uptimeMillis(), 5_000);
+        return (
+            remaining > 0 &&
+            answered.await(remaining, TimeUnit.MILLISECONDS) &&
+            "2".equals(result.get())
+        );
     }
 
     private WebViewRenderProcess getRendererOnMain(WebView webView) {
