@@ -250,6 +250,30 @@ describe('live billing with a renewing subscription', () => {
 		expect(mocks.createPortalSession).not.toHaveBeenCalled();
 		expect(assign()).not.toHaveBeenCalled();
 	});
+
+	it('on Android shows the plan read-only: no prices, plan grid, payment copy or plan prompts', async () => {
+		mocks.runtimeKind = 'android';
+		await mount(lanternSubscriber());
+		// The account's own plan and its lifecycle still show: a web subscription works here.
+		expect(container.textContent).toContain('Lantern');
+		expect(container.textContent).toContain('Encrypted off-device backup');
+		expect(phaseLine()).toBe(`Renews on ${periodEndText}.`);
+		// Google Play payments policy (consumption-only app): nothing priced, nothing to buy.
+		expect(container.textContent).not.toMatch(/\$\d/);
+		expect(container.textContent).not.toContain('Stripe');
+		expect(container.textContent).not.toContain('Beacon');
+		expect(container.textContent).not.toContain('Plans & cloud');
+		expect(container.querySelectorAll('button')).toHaveLength(0);
+	});
+
+	it('on Android a free account sees its plan and no upgrade prompt', async () => {
+		mocks.runtimeKind = 'android';
+		await mount(ent({ billing: status() }));
+		expect(container.textContent).toContain('Hearth');
+		expect(container.textContent).not.toMatch(/\$\d/);
+		expect(container.textContent).not.toContain('Lantern');
+		expect(container.querySelectorAll('button')).toHaveLength(0);
+	});
 });
 
 describe('desktop (informs only, may name the web app)', () => {
@@ -300,7 +324,8 @@ describe('subscription lifecycle phases', () => {
 	});
 
 	it('on an informs-only surface the paid cards say View plan, not Subscribe', async () => {
-		mocks.runtimeKind = 'android';
+		// Desktop informs; Android shows no plan cards at all (see the Android cases above).
+		mocks.runtimeKind = 'electron';
 		await mount(ent());
 		expect(named('Subscribe')).toHaveLength(0);
 		expect(named('View plan')).toHaveLength(2);
