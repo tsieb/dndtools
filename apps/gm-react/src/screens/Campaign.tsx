@@ -396,54 +396,74 @@ export function Campaign() {
 							}
 						/>
 					) : (
-						<div
-							style={{
-								display: 'grid',
-								gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 320px),1fr))',
-								gap: 'var(--space-4)',
-								alignItems: 'start',
-							}}
-						>
-							{data.npcs.map((n) => {
-								// RC-KNW-6.6 — a narrative NPC's story home: its faction, its place and the note
-								// that last mentioned it, all from the relationship reads. AC and HP belong to
-								// the sheet, which the name and "Open sheet" both still open.
-								const home = links
-									? npcStoryHome(n.id, links.edges, links.byId)
-									: { faction: null, place: null };
-								const last = links?.mentions.get(n.id)?.[0];
-								return (
-									<div key={n.id} style={cardStack}>
-										{/* The card owns its own click: a `role="button"` wrapper's aria-label used to
+						<div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+							{/* The tab's own "New NPC", as Quests and Factions have theirs. It used to exist only
+							    in the empty state, so a Story with one NPC had no way to add a second from here.
+							    In this branch only, so it never shows beside the empty state's same button. */}
+							{canAuthor && (
+								<div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+									<Button
+										variant="primary"
+										size="sm"
+										icon="new-character"
+										data-testid="story-new-npc"
+										onClick={() =>
+											navigate('/characters', { state: { create: true, kind: 'npc' } })
+										}
+									>
+										{t('campaign.npc.new')}
+									</Button>
+								</div>
+							)}
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%, 320px),1fr))',
+									gap: 'var(--space-4)',
+									alignItems: 'start',
+								}}
+							>
+								{data.npcs.map((n) => {
+									// RC-KNW-6.6 — a narrative NPC's story home: its faction, its place and the note
+									// that last mentioned it, all from the relationship reads. AC and HP belong to
+									// the sheet, which the name and "Open sheet" both still open.
+									const home = links
+										? npcStoryHome(n.id, links.edges, links.byId)
+										: { faction: null, place: null };
+									const last = links?.mentions.get(n.id)?.[0];
+									return (
+										<div key={n.id} style={cardStack}>
+											{/* The card owns its own click: a `role="button"` wrapper's aria-label used to
 										    replace the whole subtree, so the role, tags and dm-only chip were
 										    inaudible. `disposition` is omitted because nothing in the model backs it,
 										    and the kind is not repeated in the tags — `role` already shows it. */}
-										<NpcCard
-											name={n.name}
-											role={KIND_LABEL[n.kind] ? t(KIND_LABEL[n.kind]) : n.kind}
-											onClick={() => navigate(`/characters/${n.id}`)}
-											tags={[
-												home.faction && t('campaign.npc.faction', { name: home.faction }),
-												home.place && t('campaign.npc.place', { name: home.place }),
-												last && t('campaign.npc.lastMentioned', { title: last.title }),
-											].filter((tag): tag is string => !!tag)}
-											dmOnly={n.visibility === 'dm-only'}
-										/>
-										{linksFor(
-											{ id: n.id, title: n.name },
-											<Button
-												variant="ghost"
-												size="sm"
-												icon="characters-person"
-												aria-label={t('campaign.npc.openSheetOf', { name: n.name })}
+											<NpcCard
+												name={n.name}
+												role={KIND_LABEL[n.kind] ? t(KIND_LABEL[n.kind]) : n.kind}
 												onClick={() => navigate(`/characters/${n.id}`)}
-											>
-												{t('campaign.npc.openSheet')}
-											</Button>,
-										)}
-									</div>
-								);
-							})}
+												tags={[
+													home.faction && t('campaign.npc.faction', { name: home.faction }),
+													home.place && t('campaign.npc.place', { name: home.place }),
+													last && t('campaign.npc.lastMentioned', { title: last.title }),
+												].filter((tag): tag is string => !!tag)}
+												dmOnly={n.visibility === 'dm-only'}
+											/>
+											{linksFor(
+												{ id: n.id, title: n.name },
+												<Button
+													variant="ghost"
+													size="sm"
+													icon="characters-person"
+													aria-label={t('campaign.npc.openSheetOf', { name: n.name })}
+													onClick={() => navigate(`/characters/${n.id}`)}
+												>
+													{t('campaign.npc.openSheet')}
+												</Button>,
+											)}
+										</div>
+									);
+								})}
+							</div>
 						</div>
 					))}
 
