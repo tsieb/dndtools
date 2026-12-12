@@ -9,6 +9,7 @@ import {
 	billingConfigured,
 	billingInformsOnly,
 	billingMayNameWebHost,
+	billingShowsPlanOffers,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -38,6 +39,9 @@ export function SettingsSubscription() {
 	const portalMode = canOpenPortal(ent);
 	const informsOnly = billingInformsOnly(ent);
 	const phase = subscriptionPhase(ent.billing);
+	// Android (Google Play) shows the account's plan and its status read-only: no prices, no plan
+	// grid, no route to Plans & cloud and no payment copy (`billing.ts` `billingShowsPlanOffers`).
+	const offers = billingShowsPlanOffers();
 	// Prices are launch prices in USD; the currency renders per locale, the amount does not
 	// change. Whole dollars only — every price is a round number.
 	const price = (amount: number) =>
@@ -139,20 +143,29 @@ export function SettingsSubscription() {
 						)}
 					</div>
 					<div style={{ font: `var(--text-sm) ${T.sans}`, color: T.sub }}>
-						{live
-							? t('settings.subscription.planLineLive', {
-									tagline: current.tagline,
-									price: currentPriceLine,
-								})
-							: t('settings.subscription.planLine', {
-									tagline: current.tagline,
-									price: currentPriceLine,
-								})}
+						{!offers
+							? current.tagline
+							: live
+								? t('settings.subscription.planLineLive', {
+										tagline: current.tagline,
+										price: currentPriceLine,
+									})
+								: t('settings.subscription.planLine', {
+										tagline: current.tagline,
+										price: currentPriceLine,
+									})}
 					</div>
 				</div>
-				<Button variant="secondary" size="sm" icon="arrow-up" onClick={() => navigate('/upgrade')}>
-					{live ? t('settings.subscription.comparePlans') : t('settings.subscription.compare')}
-				</Button>
+				{offers && (
+					<Button
+						variant="secondary"
+						size="sm"
+						icon="arrow-up"
+						onClick={() => navigate('/upgrade')}
+					>
+						{live ? t('settings.subscription.comparePlans') : t('settings.subscription.compare')}
+					</Button>
+				)}
 			</div>
 
 			{/* ADR-027: the subscription's lifecycle + the one way to manage it (Stripe's portal). */}
@@ -200,184 +213,191 @@ export function SettingsSubscription() {
 				</Panel>
 			)}
 
-			<Panel
-				title={t('settings.subscription.planPreview')}
-				action={
-					<Button
-						variant="ghost"
-						size="sm"
-						iconRight="arrow-right"
-						onClick={() => navigate('/upgrade')}
-					>
-						{t('settings.subscription.fullComparison')}
-					</Button>
-				}
-			>
-				<div
-					style={{
-						display: 'grid',
-						gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
-						gap: T.space.four,
-					}}
-				>
-					{PLAN_CARDS.map((pl) => {
-						const on = pl.id === ent.plan;
-						return (
-							<div
-								key={pl.id}
-								style={{
-									display: 'flex',
-									flexDirection: 'column',
-									gap: T.space.three,
-									padding: T.space.four,
-									borderRadius: T.radius.lg,
-									position: 'relative',
-									border: `1px solid ${on ? T.accBd : pl.popular ? T.bdS : T.bd}`,
-									background: on ? T.accSub : T.surf,
-									boxShadow: on ? T.smd : 'none',
-								}}
+			{/* The plan grid and the payment copy are offers; Android shows neither. */}
+			{offers && (
+				<>
+					<Panel
+						title={t('settings.subscription.planPreview')}
+						action={
+							<Button
+								variant="ghost"
+								size="sm"
+								iconRight="arrow-right"
+								onClick={() => navigate('/upgrade')}
 							>
-								{pl.popular && !on && (
-									<span
+								{t('settings.subscription.fullComparison')}
+							</Button>
+						}
+					>
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
+								gap: T.space.four,
+							}}
+						>
+							{PLAN_CARDS.map((pl) => {
+								const on = pl.id === ent.plan;
+								return (
+									<div
+										key={pl.id}
 										style={{
-											position: 'absolute',
-											top: -9,
-											right: 14,
-											font: `600 var(--text-xs) ${T.sans}`,
-											letterSpacing: '.06em',
-											textTransform: 'uppercase',
-											color: T.accFg,
-											background: T.acc,
-											padding: `${T.space.half} ${T.space.two}`,
-											borderRadius: T.radius.xl,
+											display: 'flex',
+											flexDirection: 'column',
+											gap: T.space.three,
+											padding: T.space.four,
+											borderRadius: T.radius.lg,
+											position: 'relative',
+											border: `1px solid ${on ? T.accBd : pl.popular ? T.bdS : T.bd}`,
+											background: on ? T.accSub : T.surf,
+											boxShadow: on ? T.smd : 'none',
 										}}
 									>
-										{t('common.badge.recommended')}
-									</span>
-								)}
-								<div>
-									<div style={{ font: `600 var(--text-base) ${T.sans}`, color: T.ink }}>
-										{pl.name}
-									</div>
-									<div style={{ font: `var(--text-xs) ${T.sans}`, color: T.sub }}>{pl.tagline}</div>
-								</div>
-								<div style={{ display: 'flex', alignItems: 'baseline', gap: T.space.one }}>
-									<span style={{ font: `700 var(--text-xl) ${T.mono}`, color: T.ink }}>
-										{pl.price ? price(pl.price) : t('settings.subscription.free')}
-									</span>
-									{pl.price > 0 && (
-										<span style={{ font: `var(--text-xs) ${T.sans}`, color: T.sub }}>
-											{t('settings.subscription.perMonth')}
-										</span>
-									)}
-								</div>
-								<div
-									style={{
-										display: 'flex',
-										flexDirection: 'column',
-										gap: T.space.oneHalf,
-										flex: 1,
-									}}
-								>
-									{pl.features.map((f: string) => (
-										<span
-											key={f}
+										{pl.popular && !on && (
+											<span
+												style={{
+													position: 'absolute',
+													top: -9,
+													right: 14,
+													font: `600 var(--text-xs) ${T.sans}`,
+													letterSpacing: '.06em',
+													textTransform: 'uppercase',
+													color: T.accFg,
+													background: T.acc,
+													padding: `${T.space.half} ${T.space.two}`,
+													borderRadius: T.radius.xl,
+												}}
+											>
+												{t('common.badge.recommended')}
+											</span>
+										)}
+										<div>
+											<div style={{ font: `600 var(--text-base) ${T.sans}`, color: T.ink }}>
+												{pl.name}
+											</div>
+											<div style={{ font: `var(--text-xs) ${T.sans}`, color: T.sub }}>
+												{pl.tagline}
+											</div>
+										</div>
+										<div style={{ display: 'flex', alignItems: 'baseline', gap: T.space.one }}>
+											<span style={{ font: `700 var(--text-xl) ${T.mono}`, color: T.ink }}>
+												{pl.price ? price(pl.price) : t('settings.subscription.free')}
+											</span>
+											{pl.price > 0 && (
+												<span style={{ font: `var(--text-xs) ${T.sans}`, color: T.sub }}>
+													{t('settings.subscription.perMonth')}
+												</span>
+											)}
+										</div>
+										<div
 											style={{
 												display: 'flex',
-												alignItems: 'flex-start',
-												gap: T.space.two,
-												font: `var(--text-xs)/1.4 ${T.sans}`,
-												color: T.sub,
+												flexDirection: 'column',
+												gap: T.space.oneHalf,
+												flex: 1,
 											}}
 										>
-											<span style={{ marginTop: T.space.half }}>
-												<Icon name="check" size={12} color={pl.cloud ? T.acc : T.ter} />
-											</span>
-											{f}
-										</span>
-									))}
-								</div>
-								{on ? (
-									<Button variant="secondary" size="sm" disabled>
-										{t('settings.subscription.currentPlan')}
-									</Button>
-								) : live ? (
-									// Live billing: the Upgrade screen starts Checkout (web) or informs (elsewhere);
-									// a subscribed account changes plans on the portal.
-									ent.billing?.active ? (
-										<Button
-											variant="secondary"
-											size="sm"
-											icon="CreditCard"
-											disabled={busy || !portalMode}
-											{...cloudActions.offlineProps}
-											onClick={openPortal}
-										>
-											{portalMode
-												? t('settings.subscription.manageBilling')
-												: billingMayNameWebHost()
-													? t('settings.subscription.manageAt', { host: billingWebHost() })
-													: t('upgrade.notInThisApp')}
-										</Button>
-									) : (
-										<Button
-											variant={pl.id === primaryPlanId ? 'primary' : 'secondary'}
-											size="sm"
-											icon={pl.cloud ? 'arrow-up' : undefined}
-											onClick={() => navigate('/upgrade')}
-										>
-											{pl.cloud && checkoutMode
-												? t('settings.subscription.subscribe')
-												: t('settings.subscription.viewPlan')}
-										</Button>
-									)
-								) : (
-									<Button
-										variant={pl.id === primaryPlanId ? 'primary' : 'secondary'}
-										size="sm"
-										icon={pl.price > (current.price || 0) ? 'arrow-up' : undefined}
-										onClick={() => navigate('/upgrade')}
-									>
-										{ent.serverBacked && !ent.canChangePlan
-											? t('settings.subscription.viewPlan')
-											: pl.cloud
-												? t('settings.subscription.tryPreview')
-												: t('settings.subscription.switch')}
-									</Button>
-								)}
-							</div>
-						);
-					})}
-				</div>
-			</Panel>
+											{pl.features.map((f: string) => (
+												<span
+													key={f}
+													style={{
+														display: 'flex',
+														alignItems: 'flex-start',
+														gap: T.space.two,
+														font: `var(--text-xs)/1.4 ${T.sans}`,
+														color: T.sub,
+													}}
+												>
+													<span style={{ marginTop: T.space.half }}>
+														<Icon name="check" size={12} color={pl.cloud ? T.acc : T.ter} />
+													</span>
+													{f}
+												</span>
+											))}
+										</div>
+										{on ? (
+											<Button variant="secondary" size="sm" disabled>
+												{t('settings.subscription.currentPlan')}
+											</Button>
+										) : live ? (
+											// Live billing: the Upgrade screen starts Checkout (web) or informs (elsewhere);
+											// a subscribed account changes plans on the portal.
+											ent.billing?.active ? (
+												<Button
+													variant="secondary"
+													size="sm"
+													icon="CreditCard"
+													disabled={busy || !portalMode}
+													{...cloudActions.offlineProps}
+													onClick={openPortal}
+												>
+													{portalMode
+														? t('settings.subscription.manageBilling')
+														: billingMayNameWebHost()
+															? t('settings.subscription.manageAt', { host: billingWebHost() })
+															: t('upgrade.notInThisApp')}
+												</Button>
+											) : (
+												<Button
+													variant={pl.id === primaryPlanId ? 'primary' : 'secondary'}
+													size="sm"
+													icon={pl.cloud ? 'arrow-up' : undefined}
+													onClick={() => navigate('/upgrade')}
+												>
+													{pl.cloud && checkoutMode
+														? t('settings.subscription.subscribe')
+														: t('settings.subscription.viewPlan')}
+												</Button>
+											)
+										) : (
+											<Button
+												variant={pl.id === primaryPlanId ? 'primary' : 'secondary'}
+												size="sm"
+												icon={pl.price > (current.price || 0) ? 'arrow-up' : undefined}
+												onClick={() => navigate('/upgrade')}
+											>
+												{ent.serverBacked && !ent.canChangePlan
+													? t('settings.subscription.viewPlan')
+													: pl.cloud
+														? t('settings.subscription.tryPreview')
+														: t('settings.subscription.switch')}
+											</Button>
+										)}
+									</div>
+								);
+							})}
+						</div>
+					</Panel>
 
-			<Panel
-				title={t(
-					live
-						? 'settings.subscription.billingTitleLive'
-						: ent.serverBacked && !ent.canChangePlan
-							? 'settings.subscription.availabilityTitle'
-							: 'settings.subscription.previewTitle',
-				)}
-			>
-				<div style={{ font: `var(--text-sm)/1.6 ${T.sans}`, color: T.sub }}>
-					{live ? (
-						t('settings.subscription.billingBodyLive')
-					) : ent.serverBacked && !ent.canChangePlan ? (
-						<>
-							{gatedBefore}
-							<strong style={{ color: T.ink }}>{plansLink}</strong>
-							{gatedAfter}
-						</>
-					) : (
-						<>
-							{previewBefore}
-							<strong style={{ color: T.ink }}>{plansLink}</strong>
-							{previewAfter}
-						</>
-					)}
-				</div>
-			</Panel>
+					<Panel
+						title={t(
+							live
+								? 'settings.subscription.billingTitleLive'
+								: ent.serverBacked && !ent.canChangePlan
+									? 'settings.subscription.availabilityTitle'
+									: 'settings.subscription.previewTitle',
+						)}
+					>
+						<div style={{ font: `var(--text-sm)/1.6 ${T.sans}`, color: T.sub }}>
+							{live ? (
+								t('settings.subscription.billingBodyLive')
+							) : ent.serverBacked && !ent.canChangePlan ? (
+								<>
+									{gatedBefore}
+									<strong style={{ color: T.ink }}>{plansLink}</strong>
+									{gatedAfter}
+								</>
+							) : (
+								<>
+									{previewBefore}
+									<strong style={{ color: T.ink }}>{plansLink}</strong>
+									{previewAfter}
+								</>
+							)}
+						</div>
+					</Panel>
+				</>
+			)}
 		</div>
 	);
 }

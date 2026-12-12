@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Icon, Switch, Toaster } from '../ds';
 import { BackBar, Page, T } from '../app/screen-kit';
 import { useAuth } from '../cloud/AuthContext';
@@ -15,6 +15,7 @@ import {
 	billingConfigured,
 	billingInformsOnly,
 	billingMayNameWebHost,
+	billingShowsPlanOffers,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -43,7 +44,17 @@ import { CheckoutDialog, ChangePlanDialog, planById } from './upgrade/PlanDialog
 const CHECKOUT_CONFIRM_ATTEMPTS = 12;
 const CHECKOUT_CONFIRM_INTERVAL_MS = 2500;
 
+/** Where a surface that shows no plan offers sends `/upgrade`: the read-only plan status. */
+const PLAN_STATUS_PATH = '/settings?tab=subscription';
+
 export function Upgrade() {
+	// The Android (Google Play) build shows no plans, prices or purchase prompts (`billing.ts`
+	// `billingShowsPlanOffers`); any route here lands on the account's read-only plan status.
+	if (!billingShowsPlanOffers()) return <Navigate to={PLAN_STATUS_PATH} replace />;
+	return <PlansAndCloud />;
+}
+
+function PlansAndCloud() {
 	const auth = useAuth();
 	const ent = useEntitlements();
 	const { t } = useI18n();

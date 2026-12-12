@@ -32,6 +32,7 @@ import {
 	assertStripeHostedUrl,
 	billingInformsOnly,
 	billingMayNameWebHost,
+	billingShowsPlanOffers,
 	billingWebHost,
 	canOpenPortal,
 	canStartCheckout,
@@ -189,5 +190,19 @@ describe('billingMayNameWebHost (Google Play payments policy)', () => {
 		}
 		mocks.runtimeKind = 'android';
 		expect(billingMayNameWebHost()).toBe(false);
+	});
+});
+
+describe('billingShowsPlanOffers (Google Play consumption-only build)', () => {
+	afterEach(() => {
+		mocks.runtimeKind = 'web';
+	});
+	it('shows plans and prices on web and desktop, and none on the Android store build', () => {
+		for (const kind of ['web', 'electron', 'ios']) {
+			mocks.runtimeKind = kind;
+			expect(billingShowsPlanOffers()).toBe(true);
+		}
+		mocks.runtimeKind = 'android';
+		expect(billingShowsPlanOffers()).toBe(false);
 	});
 });

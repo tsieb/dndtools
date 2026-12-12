@@ -40,6 +40,7 @@ import {
 } from './shortcuts/palettePresentation';
 import { paletteActions } from './shortcuts/paletteActions';
 import { isComingSoon } from './releaseScope';
+import { billingShowsPlanOffers } from '../cloud/billing';
 import { KIND_ICON, KIND_LABEL, KIND_PLURAL_LABEL } from '../screens/graph/presentation';
 /** The remembered row ids, newest first. Device-scoped UI history, never vault state. */
 function readRecentIds(): string[] {
@@ -309,6 +310,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 			SETTINGS_SECTION,
 		]
 			.filter((s) => isNavSectionVisible(s.id, vaultState))
+			// Android (Google Play) shows no plan offers, so Plans & cloud is no destination there.
+			.filter((s) => s.id !== 'pricing' || billingShowsPlanOffers())
 			.map((s) => ({
 				id: `nav:${s.id}`,
 				kind: 'destination' as const,

@@ -118,8 +118,12 @@ it verifies the signature over the raw body, refuses events whose `livemode` dis
 stage, and re-reads the subscription from Stripe rather than trusting the payload. An older Stripe
 read never overwrites a newer one (`billingSyncedAt`), and an ended subscription downgrades only the
 account it is bound to. `DELETE /account` deletes the Stripe customer first and fails closed if
-billing is unreachable. The web client navigates only to `https://*.stripe.com`; Android and desktop
-inform ("Subscribe at lamplight.click") and link nowhere.
+billing is unreachable. The web client navigates only to `https://*.stripe.com`; desktop informs
+("Subscribe at lamplight.click") and links nowhere. The Android (Google Play) build is
+consumption-only: it shows the account's plan and its status read-only, with no prices, no plan
+cards, no Plans & cloud screen (`/upgrade` redirects to Settings → Subscription) and no wording that
+points to another place to buy (`billingShowsPlanOffers` in `apps/gm-react/src/cloud/billing.ts`).
+A web subscription still works there through the shared account.
 
 Related: [ADR-027](../adr/027-stripe-web-billing-and-entitlement-write-path.md), `infra/README.md`
 § Stripe billing parameters.

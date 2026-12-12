@@ -361,31 +361,27 @@ describe('live billing on the web build', () => {
 });
 
 describe('informs-only surfaces (Android / desktop)', () => {
-	it('on Android names no other place to buy, disables the paid CTAs, and never starts Checkout', async () => {
+	it('on Android shows no plans or prices and lands on the read-only plan status', async () => {
 		mocks.runtimeKind = 'android';
 		await mount();
-		expect(container.textContent).toContain(
-			'Cloud plans can’t be bought in this app. A subscription on your account works here automatically.',
-		);
-		// Google Play payments policy: no pointer to a purchase outside the app, not even the host.
+		// Google Play payments policy (consumption-only app): the store build offers nothing to buy,
+		// prices nothing and names no other place to buy, so Plans & cloud is never rendered there.
+		expect(locationText()).toBe('/settings?tab=subscription');
+		expect(container.querySelector('h2')).toBeNull();
+		expect(container.textContent).not.toMatch(/\$\d/);
 		expect(container.textContent).not.toContain('lamplight.click');
-		expect(container.querySelector('h2')?.textContent).toBe(
-			'Local play stays free. Cloud plans are available.',
-		);
-		const ctas = named('Not available in this app');
-		expect(ctas).toHaveLength(2);
-		for (const b of ctas) expect(b.disabled).toBe(true);
-		expect(named('Subscribe to Lantern')).toHaveLength(0);
-		expect(named('Manage billing')).toHaveLength(0);
-		// Per Play policy the surface may only inform: no link and no button leads off to a purchase.
-		const offsiteLinks = [...container.querySelectorAll('a[href]')].filter((a) =>
-			/stripe|lamplight/i.test(a.getAttribute('href') ?? ''),
-		);
-		expect(offsiteLinks).toHaveLength(0);
-		for (const b of ctas) await click(b);
-		expect(dialog()).toBeNull();
+		expect(container.textContent).not.toContain('Stripe');
+		expect(buttons()).toHaveLength(0);
 		expect(mocks.createCheckoutSession).not.toHaveBeenCalled();
 		expect(assign()).not.toHaveBeenCalled();
+	});
+
+	it('on Android a Checkout return marker starts nothing either', async () => {
+		mocks.runtimeKind = 'android';
+		await mount('/upgrade?checkout=success', ent({ plan: 'lantern', billing: subscribedStatus() }));
+		expect(locationText()).toBe('/settings?tab=subscription');
+		expect(confirmingBanner()).toBeFalsy();
+		expect(refresh).not.toHaveBeenCalled();
 	});
 
 	it('on Electron names the web host on the disabled CTAs', async () => {
