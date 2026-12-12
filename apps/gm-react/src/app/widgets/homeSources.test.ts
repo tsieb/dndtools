@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	CHARACTER_ENTITY_TYPE,
+	WIDGET_TEXT_MESSAGE_PREFIX,
 	dispatchCommand,
+	findWidgetDefinition,
 	type CoreCommand,
 	type CoreStateSlice,
 } from '@dndtools/core';
@@ -102,5 +104,41 @@ describe('the library card in a release build', () => {
 	it('names Maps as coming soon while the map builder is gated', () => {
 		vi.stubEnv('VITE_COMING_SOON', '1');
 		expect(maps()?.secondary).toBe('Coming soon');
+	});
+});
+
+describe('the hub calls them screens, as the rest of the app does', () => {
+	/** What a hub template shows for an intent or field stored as an `i18n:` reference. */
+	const shown = (value: string) =>
+		value.startsWith(WIDGET_TEXT_MESSAGE_PREFIX)
+			? englishTranslate(value.slice(WIDGET_TEXT_MESSAGE_PREFIX.length) as never)
+			: value;
+
+	it('words the hero and the screen tiles with "screen"', () => {
+		const state = accept(buildInitialState(DM_ACTOR), {
+			type: 'scene.create',
+			actorId: DM_ACTOR.id,
+			payload: { name: 'Harbor', description: '', visibility: 'shared', tags: [] },
+		});
+		expect(resume(state)[0]?.secondary).toBe('Resume or open a screen to run live play');
+		const tiles = resolveHomeSource(state, DM_ACTOR, 'table-scenes', englishTranslate).rows;
+		expect(tiles.find((tile) => tile.primary === 'Harbor')?.secondary).toBe('Screen · 0 widgets');
+	});
+
+	it('labels the hub parts’ actions and heading with "screen"', () => {
+		const state = buildInitialState(DM_ACTOR);
+		const labels = (type: string) =>
+			(findWidgetDefinition(state.widgets, type)?.intents ?? []).map((intent) =>
+				shown(intent.displayName),
+			);
+		expect(labels('home-hero')).toEqual(expect.arrayContaining(['Enter screen', 'Open screen']));
+		expect(labels('home-scenes')).toEqual(expect.arrayContaining(['Open screen', 'New screen']));
+		expect(labels('home-create')).toContain('New screen');
+		const heading = findWidgetDefinition(state.widgets, 'home-scenes')?.configFields?.find(
+			(field) => field.key === 'heading',
+		);
+		expect(shown(String(heading?.default ?? ''))).toBe('Screens');
+		for (const type of ['home-hero', 'home-scenes', 'home-create'])
+			for (const label of labels(type)) expect(label).not.toMatch(/\bscenes?\b/i);
 	});
 });
