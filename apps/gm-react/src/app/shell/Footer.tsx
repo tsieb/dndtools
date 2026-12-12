@@ -29,8 +29,11 @@ export function Footer() {
 	return (
 		<>
 			{posture.live && (
-				<div
+				// A named complementary landmark: a bare div sat outside every landmark, so a screen-reader
+				// user moving by landmark never met the "live" signal (axe `region`, FRICTIONLESS L12).
+				<aside
 					data-testid="phone-session-strip"
+					aria-label={t('shell.sessionLive')}
 					style={{
 						flex: '0 0 auto',
 						height: 16,
@@ -49,7 +52,7 @@ export function Footer() {
 					{posture.elapsed
 						? t('shell.sessionLiveElapsed', { elapsed: posture.elapsed })
 						: t('shell.sessionLive')}
-				</div>
+				</aside>
 			)}
 			{/* RC-UX-3.4 — an always-reachable Help affordance in the SAME location on every phone screen
 			    (WCAG 3.2.6 consistent help): a slim row directly above the tab bar, in-flow so it never
