@@ -6,6 +6,8 @@ v1 document-editor have been removed; that application's last state is preserved
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-20
+
 ### For players and GMs
 
 - Maps (the map builder), Community and public wikis show a Coming soon page in this release while
