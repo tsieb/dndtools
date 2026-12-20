@@ -101,7 +101,7 @@ unreachable feed).
 
 ## 3. Android
 
-`capacitor.config.ts` packages `dist` as `com.dndtools.gm`. The tracked Gradle project under
+`capacitor.config.ts` packages `dist` as `click.lamplight.app` (Java namespace `com.dndtools.gm`). The tracked Gradle project under
 `apps/gm-react/android` uses JDK 21, minimum API 24, compile and target API 36, Android Gradle
 Plugin 8.13, Gradle 8.14.3, and exact Capacitor 8 plugin versions. It supports rotation, resizing,
 split screen, and edge-to-edge insets.

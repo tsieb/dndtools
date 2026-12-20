@@ -26,7 +26,7 @@ android {
     namespace = "com.dndtools.gm"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.dndtools.gm"
+        applicationId "click.lamplight.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode androidVersionCode

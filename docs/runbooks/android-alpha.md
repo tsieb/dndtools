@@ -1,6 +1,6 @@
 # Android: Build, Sign, Install, Accept
 
-The tracked Capacitor project is `apps/gm-react/android` (`com.dndtools.gm`). Google Play is the
+The tracked Capacitor project is `apps/gm-react/android` (application id `click.lamplight.app`; the Java namespace stays `com.dndtools.gm`). Google Play is the
 store target (RC-PLT-2.3; the owner's steps are in RC_ROADMAP §24, and the Google Play build is §6);
 iOS is out of scope ([ADR-038](../adr/038-ios-platform-strategy.md)). Design and boundaries:
 [`../architecture/PLATFORMS.md`](../architecture/PLATFORMS.md).
@@ -37,7 +37,7 @@ pnpm --filter @dndtools/gm-react android:sync       # Vite build + cap sync andr
 cd apps/gm-react/android
 ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 adb install --replace app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -W -n com.dndtools.gm/.MainActivity
+adb shell am start -W -n click.lamplight.app/com.dndtools.gm.MainActivity
 ```
 
 `android:open` opens the project in Android Studio; `android:run` uses Capacitor's run flow. Never
@@ -52,7 +52,7 @@ signature-conflict warning is a key problem, never a reason to uninstall.
 
 ## 3. The permanent alpha key
 
-Every APK/AAB for `com.dndtools.gm` is signed with the same 4096-bit RSA key, alias
+Every APK/AAB for `click.lamplight.app` (and the earlier `com.dndtools.gm` alphas) is signed with the same 4096-bit RSA key, alias
 `dndtools-alpha`. Android accepts an in-place upgrade only when the signing identity matches, so the
 key is permanent release infrastructure. The recovery copy lives outside git at
 `~/.config/dndtools/signing/android-alpha/` (directory `0700`, files `0600`), with a second

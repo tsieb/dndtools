@@ -13,7 +13,7 @@
         android:shortcutLongLabel="@string/shortcut_session_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.dndtools.gm"
+            android:targetPackage="click.lamplight.app"
             android:targetClass="com.dndtools.gm.MainActivity">
             <extra android:name="dndtools_route" android:value="/session" />
         </intent>
@@ -27,7 +27,7 @@
         android:shortcutLongLabel="@string/shortcut_play_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.dndtools.gm"
+            android:targetPackage="click.lamplight.app"
             android:targetClass="com.dndtools.gm.MainActivity">
             <extra android:name="dndtools_route" android:value="/play" />
         </intent>
