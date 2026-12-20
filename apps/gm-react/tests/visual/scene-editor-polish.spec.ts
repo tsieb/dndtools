@@ -112,7 +112,22 @@ for (const theme of THEMES) {
 		await expect(inspector.getByRole('button', { name: 'Small', exact: true })).toBeEnabled();
 		await expect(inspector.getByRole('button', { name: 'Medium', exact: true })).toBeEnabled();
 		await expect(inspector.getByRole('button', { name: 'Large', exact: true })).toBeEnabled();
-		if (theme === 'tavern')
+		if (theme === 'tavern') {
+			// Selecting Transform scrolls the inspector's tab row to reveal it after React commits;
+			// capturing before that scroll lands picks up a row offset by a few pixels.
+			await settle(page, theme);
+			await expect
+				.poll(() =>
+					inspector.getByRole('tablist').evaluate(async (list) => {
+						const before = list.scrollLeft;
+						await new Promise((resolve) =>
+							requestAnimationFrame(() => requestAnimationFrame(resolve)),
+						);
+						return list.scrollLeft === before;
+					}),
+				)
+				.toBe(true);
 			await expect(inspector).toHaveScreenshot(`scene-editor-transform--${theme}.png`);
+		}
 	});
 }
