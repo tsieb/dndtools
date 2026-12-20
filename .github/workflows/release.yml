@@ -442,7 +442,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging \
             app/build/outputs/apk/release/app-release.apk \
             > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.dndtools.gm' versionCode='$EXPECTED_CODE' versionName='$VERSION'" \
+          grep -F "package: name='click.lamplight.app' versionCode='$EXPECTED_CODE' versionName='$VERSION'" \
             "$RUNNER_TEMP/apk-badging.txt"
           grep -F "minSdkVersion:'24'" "$RUNNER_TEMP/apk-badging.txt"
           grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/apk-badging.txt"

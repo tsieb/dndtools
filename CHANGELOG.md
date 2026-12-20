@@ -10,6 +10,9 @@ v1 document-editor have been removed; that application's last state is preserved
 
 ### For players and GMs
 
+- On Android the app is now called Lamplight and installs as a new app, ready for Google Play. If
+  you installed an earlier Android alpha, export your campaign from it first, then import it in this
+  version; the old app keeps your data until you remove it.
 - Maps (the map builder), Community and public wikis show a Coming soon page in this release while
   they are being finished. The sidebar, Tools and the tablet rail mark them Coming soon, the phone's
   tabs leave them out and its More menu marks Maps as coming soon, and the Extensions marketplace

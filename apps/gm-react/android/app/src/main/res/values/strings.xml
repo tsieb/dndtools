@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Lamplight GM</string>
-    <string name="title_activity_main">Lamplight GM</string>
-    <string name="package_name">com.dndtools.gm</string>
+    <string name="app_name">Lamplight</string>
+    <string name="title_activity_main">Lamplight</string>
+    <string name="package_name">click.lamplight.app</string>
     <string name="custom_url_scheme">com.dndtools.gm</string>
     <!-- RC-PLT-2.2 — home-screen shortcuts and the share target, as the launcher shows them. -->
     <string name="shortcut_session_short">Session</string>

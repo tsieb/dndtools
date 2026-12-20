@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 
 APK_PATH=${1:?usage: scripts/android-emulator-acceptance.sh path/to/app.apk}
-PACKAGE_ID=${ANDROID_PACKAGE_ID:-com.dndtools.gm}
-MAIN_ACTIVITY=${ANDROID_MAIN_ACTIVITY:-.MainActivity}
+PACKAGE_ID=${ANDROID_PACKAGE_ID:-click.lamplight.app}
+MAIN_ACTIVITY=${ANDROID_MAIN_ACTIVITY:-com.dndtools.gm.MainActivity}
 COMPONENT="$PACKAGE_ID/$MAIN_ACTIVITY"
 APKSIGNER=${ANDROID_APKSIGNER:-${ANDROID_HOME:?ANDROID_HOME is required}/build-tools/36.0.0/apksigner}
 NETWORK_DISABLED=0

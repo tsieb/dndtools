@@ -1,11 +1,12 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-	// `appId` is the Play Store package identity, not branding — renaming it would orphan any
-	// installed build and force a package refactor, so it stays on the original namespace.
+	// `appId` is the Play Store package identity and can never change once Play has a build. It
+	// became click.lamplight.app before the first Play upload (0.4.8); the Java code keeps the
+	// original `com.dndtools.gm` namespace, so components are named `com.dndtools.gm.MainActivity`.
 	// `appName` is what the launcher and task switcher actually show.
-	appId: 'com.dndtools.gm',
-	appName: 'Lamplight GM',
+	appId: 'click.lamplight.app',
+	appName: 'Lamplight',
 	webDir: 'dist',
 	loggingBehavior: 'none',
 	android: {
