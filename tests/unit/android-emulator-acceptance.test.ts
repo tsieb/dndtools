@@ -733,7 +733,7 @@ describe('Android emulator acceptance gate', () => {
 	});
 
 	it('runs instrumentation and the shared script in the nightly and signed release emulators', () => {
-		// ADR-043: the emulator legs never block a landing; they run nightly against loop/rc and
+		// ADR-043: the emulator legs never block a landing; they run nightly against main and
 		// on every release tag. ci.yml keeps the compile, unit and lint gates only.
 		const ci = YAML.parse(
 			fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'nightly.yml'), 'utf-8'),
