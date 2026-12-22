@@ -166,8 +166,9 @@ wait_for_ui_text() {
 	return 1
 }
 
-# The Command Center's primary CTA is state-dependent (CommandCenter.tsx): "Open scene" with no
-# live session, "Enter scene" when live on a table scene, and "Open DM screen" (formerly "Enter GM
+# The Command Center's primary CTA is state-dependent (the home hero's intents in core's
+# createHomeWidgetDefinitions): "Open screen" with no live session (formerly "Open scene"),
+# "Enter screen" when live on a table screen (formerly "Enter scene"), and "Open DM screen" (formerly "Enter GM
 # Screen"; the role word follows the vocabulary setting) when the live scene is the GM Screen's own
 # home scene. The fresh vault this script drives starts empty (RC-UX-3.6), so its session goes live
 # on that home scene. An assertion that only means "we are back on the root destination" must
@@ -176,7 +177,7 @@ wait_for_root_destination() {
 	local ui='' label
 	for _ in {1..45}; do
 		ui=$(dump_ui || true)
-		for label in 'enter gm screen' 'open dm screen' 'open gm screen' 'enter scene' 'open scene'; do
+		for label in 'enter gm screen' 'open dm screen' 'open gm screen' 'enter screen' 'open screen'; do
 			if [[ "${ui,,}" == *"$label"* ]]; then
 				return 0
 			fi
@@ -497,7 +498,7 @@ adb shell input keyevent KEYCODE_BACK
 wait_until_foreground || fail 'Back minimized the app instead of skipping first-run setup'
 wait_for_pid >/dev/null || fail 'dismissing first-run setup terminated the app process'
 wait_for_ui_text_absent 'Skip setup' || fail 'Back did not dismiss first-run setup'
-wait_for_ui_text 'Open scene' || fail 'root destination did not render after first-run setup'
+wait_for_ui_text 'Open screen' || fail 'root destination did not render after first-run setup'
 
 # A fresh vault starts empty (RC-UX-3.6). Opening the Command Center scene creates only the DM's
 # home board, a workspace a session never starts on (RC-ENG-8.6), so create a screen from the
@@ -505,11 +506,11 @@ wait_for_ui_text 'Open scene' || fail 'root destination did not render after fir
 # for the checks below. On a fresh vault the first-session guide (RC-UX-6.3) fills the phone screen
 # above the CTA, so scroll to it.
 step 'fresh vault scene'
-tap_ui_button_scrolling 'Open scene' || fail 'Open scene was not reachable on the fresh vault'
+tap_ui_button_scrolling 'Open screen' || fail 'Open screen was not reachable on the fresh vault'
 # Command Center's first-session guide also says "New screen from a template", so that text alone
 # passes before the navigation lands. The document title (the WebView node's text) proves it did.
-wait_for_ui_text_absent 'Lamplight — Command Center' || fail 'Open scene did not leave the Command Center'
-wait_for_ui_text 'New screen' || fail 'Open scene did not open the Screens library'
+wait_for_ui_text_absent 'Lamplight — Command Center' || fail 'Open screen did not leave the Command Center'
+wait_for_ui_text 'New screen' || fail 'Open screen did not open the Screens library'
 # The library opens with #main-content still scrolled from the home page's CTA. Part-way up, its
 # header button sits under the sticky top bar and a tap lands on Search (the command palette), so
 # return the region all the way to the top before tapping.
