@@ -293,11 +293,6 @@ tap_ui_button_scrolling() {
 	tap_ui_scrolling tap_ui_button "$1" down
 }
 
-# IA-1 (RC-ENG-15.1): the phone tabs are Screens, Characters, Maps and More. Command Center and
-# Session are rows in the sheet the Screens tab opens ("Open a screen"), not tabs of their own.
-# Match the sheet's title node exactly: Command Center's hero now reads "Resume or open a screen to
-# run live play", so a substring match saw the sheet on Command Center and never saw it close
-# (nightly 51069344705).
 # Close the soft keyboard if it is showing. A form submitted with Enter can leave it up over the tab
 # bar, so the next tab tap lands on the keyboard (nightly 51064274728). Back is sent only while the
 # keyboard is shown, because otherwise it would navigate.
@@ -324,6 +319,12 @@ dismiss_spotlight() {
 	wait_for_ui_text_absent 'Dismiss tip' || true
 }
 
+# IA-1 (RC-ENG-15.1): the phone tabs are Screens, Characters, a third section (Story while Maps is
+# Coming soon) and More. Command Center and Session are rows in the sheet the Screens tab opens
+# ("Open a screen"), not tabs of their own.
+# Match the sheet's title node exactly: Command Center's hero now reads "Resume or open a screen to
+# run live play", so a substring match saw the sheet on Command Center and never saw it close
+# (nightly 51069344705).
 open_screen_shortcut() {
 	local attempt
 	for attempt in 1 2; do
