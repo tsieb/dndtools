@@ -295,9 +295,24 @@ tap_ui_button_scrolling() {
 
 # IA-1 (RC-ENG-15.1): the phone tabs are Screens, Characters, Maps and More. Command Center and
 # Session are rows in the sheet the Screens tab opens ("Open a screen"), not tabs of their own.
+# RC-UX-3.2 feature spotlights wait for an idle moment, and the emulator's slow steps give them one:
+# after the first screen is created, "Your screens are a click away" appeared over Command Center
+# and the Screens tab's tap did not open its sheet (nightly 51062505452). Close any spotlight first,
+# as a DM would, and tap the tab once more if its sheet still did not open.
+dismiss_spotlight() {
+	ui_contains_text 'Dismiss tip' || return 0
+	tap_ui_button 'Dismiss tip' || return 0
+	wait_for_ui_text_absent 'Dismiss tip' || true
+}
+
 open_screen_shortcut() {
-	tap_ui_button 'Screens' || return 1
-	wait_for_ui_text 'Open a screen' || return 1
+	local attempt
+	for attempt in 1 2; do
+		dismiss_spotlight
+		tap_ui_button 'Screens' || return 1
+		wait_for_ui_text 'Open a screen' && break
+		[[ "$attempt" -lt 2 ]] || return 1
+	done
 	tap_ui_button "$1" || return 1
 	wait_for_ui_text_absent 'Open a screen'
 }
@@ -570,6 +585,7 @@ wait_for_root_destination || fail 'Back did not return from Session to Command C
 # Coming soon page and that Back follows router history from there. When the map builder returns,
 # restore the fullscreen quick-map editor Back-ordering check (git history before 0.4.9).
 step 'coming-soon route Back ordering'
+dismiss_spotlight
 tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 tap_ui_button_scrolling 'Maps' || fail 'Maps was not reachable from the More sheet'
@@ -596,6 +612,7 @@ wait_for_root_destination || fail 'app state was lost after external HTTPS navig
 # the WebView file picker. Cancelling either system surface is a normal outcome and must restore the
 # same settings panel without an error or a stuck busy control.
 step 'native share and file-picker cancellation'
+dismiss_spotlight
 tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 tap_ui_button_scrolling 'Settings' || fail 'Settings destination was not reachable from the More sheet'
@@ -631,6 +648,7 @@ open_screen_shortcut 'Command Center' || fail 'Command Center was not reachable 
 wait_for_root_destination || fail 'native surface cancellation lost renderer navigation state'
 
 # Exercise an actual sheet as the topmost Back layer.
+dismiss_spotlight
 tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 adb shell input keyevent KEYCODE_BACK
