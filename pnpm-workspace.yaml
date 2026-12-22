@@ -17,30 +17,38 @@ overrides:
   ajv@8.17.1: 8.20.0
   'axios@<1.20.0': 1.20.0
   'brace-expansion@<5.0.11': 5.0.11
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
   browserslist@<=4.28.6: 4.28.7
   cookie@0.6.0: 0.7.2
   express-rate-limit@8.2.1: 8.5.2
   'fast-uri@<3.1.7': 3.1.7
-  'follow-redirects@<1.16.1': 1.16.1
+  'follow-redirects@<1.16.2': 1.16.3
   flatted@3.3.3: 3.4.2
   hono@4.11.9: 4.12.23
   'http-cache-semantics@<4.2.1': 4.3.0
   ip-address@10.0.1: 10.2.0
+  'joi@>=18.0.0 <18.3.1': 18.3.2
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   lodash@4.17.23: 4.18.1
   minimatch@9.0.5: 9.0.9
   nanoid@<3.3.18: 3.3.18
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
   path-to-regexp@8.3.0: 8.4.2
+  # Only @capacitor/cli and native-run use plist, for iOS and Cordova projects; 3.x has no fix.
+  'plist@<5.0.1': 5.2.2
   picomatch@2.3.1: 2.3.2
   picomatch@4.0.3: 4.0.4
   'postcss@<8.5.23': 8.5.23
   qs@6.14.2: 6.15.2
   rollup@4.57.1: 4.61.0
   serialize-javascript@6.0.2: 7.0.5
-  'tar@<7.5.21': 7.5.21
+  # tar 7.x has no fix for the Dec 2026 symlink/PAX advisories; 8.x keeps the CommonJS entry that
+  # @capacitor/cli and app-builder-lib require.
+  'tar@<8.0.2': 8.1.10
   'shell-quote@<1.11.0': 1.11.0
   'source-map-js@<1.2.2': 1.2.2
   tmp@0.2.5: 0.2.7
+  'vite@>=8.3.0 <8.3.7': 8.3.7
   # Vitest/jsdom and Electron resolve the 7.x line; electron-builder's node-gyp resolves 6.x. Each
   # moves to its own patched release only.
   'undici@>=6.7.0 <6.29.1': 6.29.1
