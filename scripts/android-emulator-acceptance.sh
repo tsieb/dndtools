@@ -322,6 +322,7 @@ hide_keyboard() {
 		{ adb shell dumpsys input_method 2>/dev/null; adb shell dumpsys window 2>/dev/null; } \
 			| tr -d '\r' | grep -Eq 'mInputShown=true|mIsInputViewShown=true|isInputViewShown=true|mImeShowing=true|isImeShowing=true' \
 			|| return 0
+		echo 'Android acceptance: closing the soft keyboard with Back' >&2
 		adb shell input keyevent KEYCODE_BACK
 		sleep 0.5
 	done
@@ -344,6 +345,8 @@ open_screen_shortcut() {
 		dismiss_spotlight
 		tap_ui_button 'Screens' || tap_tab_button 'Screens' || return 1
 		wait_for_ui_text 'Open a screen' && break
+		echo "Android acceptance: the Screens tab did not open its sheet (attempt $attempt); tabs on screen:" >&2
+		dump_ui | sed 's/></>\n</g' | grep -F 'class="android.widget.Button"' | grep -E 'text="(Screens|More)"' >&2 || true
 		[[ "$attempt" -lt 2 ]] || return 1
 	done
 	# The sheet sits over the page; where the WebView nests it in the page's scroll region, the clipping
@@ -588,7 +591,11 @@ tap_ui_text_field || fail 'the New screen dialog had no Name field to focus'
 adb shell input keyevent KEYCODE_ENTER
 wait_for_ui_text_absent 'Create screen' || fail 'the new screen was not created'
 hide_keyboard
-open_screen_shortcut 'Command Center' || fail 'Command Center was not reachable from the new screen'
+# Creating the screen can already land back on Command Center (nightly 51067641187); only go there
+# through the Screens sheet when it did not.
+if ! ui_contains_text 'Lamplight — Command Center'; then
+	open_screen_shortcut 'Command Center' || fail 'Command Center was not reachable from the new screen'
+fi
 wait_for_root_destination || fail 'Command Center did not return to the root destination'
 
 # Exercise renderer history and commit a real Core command before the final root-level minimize
