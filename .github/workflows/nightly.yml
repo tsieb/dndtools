@@ -1,7 +1,8 @@
 name: Nightly
 
 # The checks that are too slow or too environment-sensitive to block a landing, run once a day
-# against the integration branch so a regression is seen before it is promoted (ADR-043):
+# against `main` (ADR-043 named `loop/rc`, the integration branch; the RC loop was retired on
+# 2026-11-07 and `loop/rc` stopped following `main`, so the nightly now checks what ships):
 #   • the Android emulator legs (instrumentation + lifecycle acceptance on API 36);
 #   • browser tests tagged @quarantine (docs/development/TESTING.md §10);
 #   • the whole-application validation harness (`pnpm validate`).
@@ -14,20 +15,20 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch, tag or SHA to check (blank: loop/rc)'
+        description: 'Branch, tag or SHA to check (blank: main)'
         required: false
         type: string
         default: ''
 
 concurrency:
-  group: nightly-${{ inputs.ref || 'loop/rc' }}
+  group: nightly-${{ inputs.ref || 'main' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 env:
-  CHECK_REF: ${{ inputs.ref || 'loop/rc' }}
+  CHECK_REF: ${{ inputs.ref || 'main' }}
 
 jobs:
   android-emulator:
