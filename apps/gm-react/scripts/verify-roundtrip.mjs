@@ -60,7 +60,8 @@ try {
 	const SCENE_NAME = `Crypt ${Date.now()}`;
 	await page.goto(`${URL}#/screens`, { waitUntil: 'domcontentloaded' });
 	await waitForRuntime();
-	await page.getByRole('button', { name: 'New screen', exact: true }).click();
+	// The library's own create button: the page now also shows other "New screen" buttons.
+	await page.getByTestId('screens-new').click();
 	const dialog = page.getByRole('dialog', { name: 'New screen' });
 	await dialog.getByRole('radio', { name: 'Blank', exact: true }).click();
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(SCENE_NAME);
