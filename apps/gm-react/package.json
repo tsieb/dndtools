@@ -1,6 +1,6 @@
 {
 	"name": "@dndtools/gm-react",
-	"version": "0.4.9",
+	"version": "0.4.10",
 	"private": true,
 	"type": "module",
 	"author": "tsieb <trentonsieb@gmail.com>",
