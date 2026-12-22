@@ -295,11 +295,26 @@ tap_ui_button_scrolling() {
 
 # IA-1 (RC-ENG-15.1): the phone tabs are Screens, Characters, Maps and More. Command Center and
 # Session are rows in the sheet the Screens tab opens ("Open a screen"), not tabs of their own.
+# Close the soft keyboard if it is showing. A form submitted with Enter can leave it up over the tab
+# bar, so the next tab tap lands on the keyboard (nightly 51064274728). Back is sent only while the
+# keyboard is shown, because otherwise it would navigate.
+hide_keyboard() {
+	local _
+	for _ in 1 2 3; do
+		{ adb shell dumpsys input_method 2>/dev/null; adb shell dumpsys window 2>/dev/null; } \
+			| tr -d '\r' | grep -Eq 'mInputShown=true|mIsInputViewShown=true|isInputViewShown=true|mImeShowing=true|isImeShowing=true' \
+			|| return 0
+		adb shell input keyevent KEYCODE_BACK
+		sleep 0.5
+	done
+}
+
 # RC-UX-3.2 feature spotlights wait for an idle moment, and the emulator's slow steps give them one:
 # after the first screen is created, "Your screens are a click away" appeared over Command Center
 # and the Screens tab's tap did not open its sheet (nightly 51062505452). Close any spotlight first,
 # as a DM would, and tap the tab once more if its sheet still did not open.
 dismiss_spotlight() {
+	hide_keyboard
 	ui_contains_text 'Dismiss tip' || return 0
 	tap_ui_button 'Dismiss tip' || return 0
 	wait_for_ui_text_absent 'Dismiss tip' || true
@@ -552,6 +567,7 @@ wait_for_ui_text 'Create screen' || fail 'the New screen dialog did not open'
 tap_ui_text_field || fail 'the New screen dialog had no Name field to focus'
 adb shell input keyevent KEYCODE_ENTER
 wait_for_ui_text_absent 'Create screen' || fail 'the new screen was not created'
+hide_keyboard
 open_screen_shortcut 'Command Center' || fail 'Command Center was not reachable from the new screen'
 wait_for_root_destination || fail 'Command Center did not return to the root destination'
 
