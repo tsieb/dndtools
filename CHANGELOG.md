@@ -6,7 +6,7 @@ v1 document-editor have been removed; that application's last state is preserved
 
 ## [Unreleased]
 
-## [0.4.8] - 2026-12-20
+## [0.4.9] - 2026-12-22
 
 ### For players and GMs
 
