@@ -295,24 +295,9 @@ tap_ui_button_scrolling() {
 
 # IA-1 (RC-ENG-15.1): the phone tabs are Screens, Characters, Maps and More. Command Center and
 # Session are rows in the sheet the Screens tab opens ("Open a screen"), not tabs of their own.
-# Tap a bottom tab by its exact label. The tab bar is fixed over the page, but on a flow screen such as
-# the Command Center the WebView can report it inside the page's scroll region ("Scene layout"),
-# which ends above the bar, so tap_ui_button's clipping found nothing to tap (nightly 51065881731).
-# The bar is always on screen, so its own bounds are safe to tap.
-tap_tab_button() {
-	local label=$1
-	local node bounds left top right bottom
-	node=$(dump_ui | sed 's/></>\n</g' | grep -F "text=\"$label\"" \
-		| grep -F 'class="android.widget.Button"' | grep -F 'enabled="true"' | tail -1 || true)
-	[[ -n "$node" ]] || return 1
-	bounds=$(sed -n 's/.*bounds="\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]".*/\1 \2 \3 \4/p' <<<"$node")
-	read -r left top right bottom <<<"$bounds"
-	[[ -n "${bottom:-}" ]] || return 1
-	((right > left && bottom - top >= 96)) || return 1
-	adb shell input tap "$(((left + right) / 2))" "$(((top + bottom) / 2))"
-	sleep 0.25
-}
-
+# Match the sheet's title node exactly: Command Center's hero now reads "Resume or open a screen to
+# run live play", so a substring match saw the sheet on Command Center and never saw it close
+# (nightly 51069344705).
 # Close the soft keyboard if it is showing. A form submitted with Enter can leave it up over the tab
 # bar, so the next tab tap lands on the keyboard (nightly 51064274728). Back is sent only while the
 # keyboard is shown, because otherwise it would navigate.
@@ -343,16 +328,14 @@ open_screen_shortcut() {
 	local attempt
 	for attempt in 1 2; do
 		dismiss_spotlight
-		tap_ui_button 'Screens' || tap_tab_button 'Screens' || return 1
-		wait_for_ui_text 'Open a screen' && break
+		tap_ui_button 'Screens' || return 1
+		wait_for_ui_text 'text="Open a screen"' && break
 		echo "Android acceptance: the Screens tab did not open its sheet (attempt $attempt); tabs on screen:" >&2
 		dump_ui | sed 's/></>\n</g' | grep -F 'class="android.widget.Button"' | grep -E 'text="(Screens|More)"' >&2 || true
 		[[ "$attempt" -lt 2 ]] || return 1
 	done
-	# The sheet sits over the page; where the WebView nests it in the page's scroll region, the clipping
-	# check finds no visible row, so fall back to the row's own bounds (the sheet is the last match).
-	tap_ui_button "$1" || tap_ui_node "$1" || return 1
-	wait_for_ui_text_absent 'Open a screen'
+	tap_ui_button "$1" || return 1
+	wait_for_ui_text_absent 'text="Open a screen"'
 }
 
 # Tap any accessibility node containing the label (class-agnostic — the WebView surfaces
@@ -629,7 +612,7 @@ wait_for_root_destination || fail 'Back did not return from Session to Command C
 # restore the fullscreen quick-map editor Back-ordering check (git history before 0.4.9).
 step 'coming-soon route Back ordering'
 dismiss_spotlight
-{ tap_ui_button 'More' || tap_tab_button 'More'; } || fail 'More navigation control was not reachable'
+tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 tap_ui_button_scrolling 'Maps' || fail 'Maps was not reachable from the More sheet'
 wait_for_ui_text 'The map builder is coming soon' || fail 'Maps did not open its Coming soon page'
@@ -656,7 +639,7 @@ wait_for_root_destination || fail 'app state was lost after external HTTPS navig
 # same settings panel without an error or a stuck busy control.
 step 'native share and file-picker cancellation'
 dismiss_spotlight
-{ tap_ui_button 'More' || tap_tab_button 'More'; } || fail 'More navigation control was not reachable'
+tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 tap_ui_button_scrolling 'Settings' || fail 'Settings destination was not reachable from the More sheet'
 wait_for_ui_text 'Settings section' || fail 'Settings destination did not render'
@@ -692,7 +675,7 @@ wait_for_root_destination || fail 'native surface cancellation lost renderer nav
 
 # Exercise an actual sheet as the topmost Back layer.
 dismiss_spotlight
-{ tap_ui_button 'More' || tap_tab_button 'More'; } || fail 'More navigation control was not reachable'
+tap_ui_button 'More' || fail 'More navigation control was not reachable'
 wait_for_ui_text 'All sections' || fail 'More sheet did not open'
 adb shell input keyevent KEYCODE_BACK
 wait_until_foreground || fail 'Back minimized the app instead of closing the More sheet'
