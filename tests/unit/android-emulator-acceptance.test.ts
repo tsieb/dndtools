@@ -454,7 +454,9 @@ describe('Android emulator acceptance gate', () => {
 			'dismissing first-run setup',
 			'the session.set-workflow command was not accepted',
 			'Session is in standby',
-			'fullscreen quick-map editor did not open',
+			// The fullscreen quick-map editor check is paused while Maps is Coming soon (0.4.9); its
+			// replacement still proves Back follows router history from a section route.
+			'Back from Maps did not return to the root destination',
 			'external HTTPS navigation remained inside the embedded WebView',
 			'native vault backup did not open the Android share/save sheet',
 			'cancelled native share left an app-private temporary export',

@@ -316,6 +316,20 @@ tap_ui_node() {
 	sleep 0.25
 }
 
+# Tap the first text field on screen (the focused dialog's own input), so Enter submits its form.
+tap_ui_text_field() {
+	local node bounds left top right bottom
+	node=$(dump_ui | sed 's/></>\n</g' | grep -F 'class="android.widget.EditText"' \
+		| grep -F 'enabled="true"' | grep -F 'bounds="[' | head -1 || true)
+	[[ -n "$node" ]] || return 1
+	bounds=$(sed -n 's/.*bounds="\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]\[\([0-9][0-9]*\),\([0-9][0-9]*\)\]".*/\1 \2 \3 \4/p' <<<"$node")
+	read -r left top right bottom <<<"$bounds"
+	[[ -n "${bottom:-}" ]] || return 1
+	((right > left && bottom > top)) || return 1
+	adb shell input tap "$(((left + right) / 2))" "$(((top + bottom) / 2))"
+	sleep 0.25
+}
+
 ui_contains_text() {
 	local expected_folded=${1,,}
 	local ui=''
@@ -517,7 +531,11 @@ wait_for_ui_text 'New screen' || fail 'Open screen did not open the Screens libr
 for _ in 1 2 3 4; do swipe_scrollable up || break; done
 tap_ui_button 'New screen' || fail 'New screen was not reachable in the Screens library'
 wait_for_ui_text 'Create screen' || fail 'the New screen dialog did not open'
-tap_ui_button 'Create screen' || fail 'the New screen dialog could not be confirmed'
+# The phone sheet's footer sits over the Screens page, whose scroll region ends above it, so the
+# footer button reads as clipped (nightly 51059020476). The sheet is a form: focus its Name field
+# and press Enter, which submits it with the default template, as a keyboard user would.
+tap_ui_text_field || fail 'the New screen dialog had no Name field to focus'
+adb shell input keyevent KEYCODE_ENTER
 wait_for_ui_text_absent 'Create screen' || fail 'the new screen was not created'
 open_screen_shortcut 'Command Center' || fail 'Command Center was not reachable from the new screen'
 wait_for_root_destination || fail 'Command Center did not return to the root destination'
@@ -547,30 +565,19 @@ adb shell input keyevent KEYCODE_BACK
 wait_until_foreground || fail 'Back minimized the app instead of returning through router history'
 wait_for_root_destination || fail 'Back did not return from Session to Command Center'
 
-# The fullscreen quick-map editor is above router history but below dialogs/sheets in the Back
-# stack. The first Back must leave that editor without changing the Maps route.
-step 'fullscreen editor Back ordering'
-tap_ui_button 'Maps' || fail 'Maps navigation control was not reachable'
-wait_for_ui_text 'Open in map editor' || fail 'Maps destination did not render'
-# The fresh vault has no map yet, and the editor entry stays disabled until one exists. New map
-# focuses its required name field, and Enter submits the form.
-tap_ui_button 'New map' || fail 'New map was not reachable on the Maps destination'
-wait_for_ui_text 'Create map' || fail 'the New map dialog did not open'
-adb shell input text 'Harbor'
-adb shell input keyevent KEYCODE_ENTER
-wait_for_ui_text_absent 'Create map' || fail 'the new map was not created'
-tap_ui_button_until_text 'Open in map editor' 'Navigate map' \
-	|| fail 'fullscreen quick-map editor did not open'
-step 'fullscreen editor opened'
-adb shell input keyevent KEYCODE_BACK
-wait_until_foreground || fail 'Back minimized the app instead of leaving the fullscreen editor'
-wait_for_ui_text_absent 'Navigate map' || fail 'Back did not leave the fullscreen editor'
-step 'fullscreen editor closed while Maps remained active'
-wait_for_ui_text 'Open in map editor' || fail 'Back left the Maps route with the fullscreen editor'
+# Maps (the map builder) is Coming soon in this release (releaseScope.ts): the phone's tabs leave it
+# out and the More sheet marks it. Until it ships, check that the More sheet still routes to its
+# Coming soon page and that Back follows router history from there. When the map builder returns,
+# restore the fullscreen quick-map editor Back-ordering check (git history before 0.4.9).
+step 'coming-soon route Back ordering'
+tap_ui_button 'More' || fail 'More navigation control was not reachable'
+wait_for_ui_text 'All sections' || fail 'More sheet did not open'
+tap_ui_button_scrolling 'Maps' || fail 'Maps was not reachable from the More sheet'
+wait_for_ui_text 'The map builder is coming soon' || fail 'Maps did not open its Coming soon page'
 sleep 1
 adb shell input keyevent KEYCODE_BACK
-wait_until_foreground || fail 'second Back minimized instead of following Maps router history'
-wait_for_root_destination || fail 'second Back did not return to the root destination'
+wait_until_foreground || fail 'Back minimized instead of following router history from Maps'
+wait_for_root_destination || fail 'Back from Maps did not return to the root destination'
 
 # Deliver an external HTTPS app URL to the running singleTask Activity. Capacitor must emit
 # appUrlOpen, the renderer must hand it to the native Browser surface, and the embedded WebView must
